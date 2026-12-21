@@ -8,3 +8,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Fest auf die Version, die die getestete Home-Assistant-Version
+      # erwartet; folgt pytest-homeassistant-custom-component.
+      - dependency-name: habluetooth
