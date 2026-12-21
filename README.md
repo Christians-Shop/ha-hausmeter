@@ -40,52 +40,27 @@ HausMeter ist eine Marke von Christians Technikshop.
 
 ## Unterstützte Geräte
 
-| Artikel | Gerät | Zähler |
-|---|---|---|
-| 800010 | WiFi IR SMI V32 | Stromzähler mit SML-Schnittstelle (moderne Messeinrichtung), hält mit Magnet |
-| 800011 | WiFi IR SMI V32 SMA | wie 800010, mit externer Antenne |
-| 800012 | WiFi IR WMZ V32 | Wärmezähler mit optischer Schnittstelle (M-Bus), hält mit Klebering |
-| 800013 | WiFi IR WMZ V32 SMA | wie 800012, mit externer Antenne |
-| 800006 | TTL IR SMI | Zusatzmodul für einen zweiten Stromzähler |
-| 800014 | TTL IR WMZ | Zusatzmodul für einen zweiten Wärmezähler |
+| Modell in Home Assistant | Zähler |
+|---|---|
+| CTS WiFi IR SMI V32 | Stromzähler mit SML-Schnittstelle (moderne Messeinrichtung) |
+| CTS WiFi IR WMZ V32 | Wärmezähler mit optischer Schnittstelle (M-Bus) |
 
-In Home Assistant heißen die Modelle „CTS WiFi IR SMI V32“ und „CTS WiFi IR
-WMZ V32“, so wie der Lesekopf sie meldet. Die Ausführungen mit externer
-Antenne melden dasselbe Modell.
+Beide gibt es auch mit externer Antenne, und je ein Zusatzmodul liest einen
+zweiten Zähler. Dieser erscheint in Home Assistant als eigenes Gerät. Nicht
+jeder Wärmezähler wird unterstützt; erprobt ist die Integration bisher an
+Zählern von Itron.
 
-**Stromzähler:** Der Lesekopf erkennt Geschwindigkeit und Signallage der
-SML-Schnittstelle selbst und liest alle Werte, die der Zähler ausgibt, ohne
-Zählerprofil oder Skript.
-
-**Wärmezähler:** über M-Bus an der optischen Schnittstelle, die Firmware
-beherrscht auch IEC 62056-21. Nicht jeder Wärmezähler wird unterstützt,
-verschlüsselte Daten kann der Lesekopf nicht lesen. Bisher ist die
-Integration an Zählern von Itron (ITR) erprobt.
-
-**Zusatzmodul:** Es wird mit dem Verbindungskabel in die Buchse neben dem
-USB-C-Anschluss gesteckt und in der Web-Oberfläche unter *Einstellungen →
-Zusatzmodul (2. Zähler)* eingeschaltet. Der zweite Zähler erscheint in Home
-Assistant als eigenes Gerät.
-
-**Nicht unterstützt:**
-
-- Leseköpfe mit **Tasmota-Firmware**, darunter die bisherige Ausführung des
-  WiFi IR SMI V32 (Artikel 800004 und 800005). Sie bindest du wie bisher über
-  MQTT ein.
-- Leseköpfe mit HausMeter-Firmware **vor 0.8.0**. Sie lassen sich nicht
-  einrichten, Home Assistant meldet dann „Firmware zu alt“.
-- Leseköpfe anderer Hersteller.
+**Nicht unterstützt:** Leseköpfe mit Tasmota-Firmware (die bisherige
+Ausführung, Artikel 800004/800005, bindest du weiter über MQTT ein),
+HausMeter-Firmware vor 0.8.0 und Leseköpfe anderer Hersteller.
 
 ## Voraussetzungen
 
 1. Der Lesekopf ist eingerichtet, wie in seiner Kurzanleitung beschrieben:
-   mit der App HausMeter oder über seinen eigenen WLAN-Zugang und die
-   Einrichtungsseite. Er ist dann in deinem WLAN (nur 2,4 GHz) und hat ein
-   Geräte-Passwort.
+   Er ist in deinem WLAN und hat ein Geräte-Passwort.
 2. Die Firmware ist **0.8.0 oder neuer**. Die Version steht in der
    Web-Oberfläche des Lesekopfs unter *Firmware*, dort lässt sie sich auch
-   aktualisieren. Der Lesekopf sucht täglich nach Updates; automatisch
-   installiert werden sie nur, wenn du das einschaltest.
+   aktualisieren.
 3. Home Assistant und Lesekopf sind im selben Netz. Für die Entdeckung muss
    mDNS durchkommen. Wenn nicht, trägst du die IP-Adresse von Hand ein.
 4. Home Assistant **2026.10** oder neuer.
@@ -285,9 +260,7 @@ Home Assistant fragt den Lesekopf im Heimnetz ab (lokale Abfrage):
 - **Stromzähler:** alle **10 Sekunden** die aktuellen Werte.
 - **Wärmezähler:** alle **60 Sekunden**. Den Zähler selbst liest der Lesekopf
   in dem Takt aus, der in seiner Web-Oberfläche unter *Auslesung* eingestellt
-  ist: von alle 15 Minuten bis täglich, ab Werk alle 12 Stunden. Jede
-  Auslesung kostet Batterie im Zähler, ein kurzer Takt ist deshalb nicht
-  immer sinnvoll.
+  ist (ab Werk alle 12 Stunden).
 - **Katalog der Werte:** alle 5 Minuten. So erscheinen neue Werte, etwa nach
   Anschluss eines Zusatzmoduls, ohne Neueinrichtung.
 
@@ -391,8 +364,7 @@ Der Lesekopf erreicht Home Assistant, empfängt aber keine Daten vom Zähler.
 Schalte in der Web-Oberfläche des Lesekopfs unter *Einstellungen* die
 **Expertenansicht** ein und sieh unter *Diagnose* nach, ob Telegramme
 ankommen. Häufige Ursachen: Der Lesekopf sitzt schief auf der optischen
-Schnittstelle, beim Wärmezähler ist die Optik verschmutzt (Reinigungstuch
-liegt bei), oder beim Stromzähler ist die erweiterte Datenausgabe (PIN des
+Schnittstelle, oder beim Stromzähler ist die erweiterte Datenausgabe (PIN des
 Netzbetreibers) aus. Beim Wärmezähler kommen Werte erst nach der nächsten
 Auslesung; mit **Jetzt auslesen** in der Web-Oberfläche löst du eine sofort
 aus.
