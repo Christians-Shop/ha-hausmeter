@@ -9,11 +9,15 @@ on:
     - cron: "0 3 * * *"
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   hacs:
     name: HACS-/Marketplace-Prüfung
+    # Die HACS-Action prüft nur öffentliche Repositorys; solange dieses
+    # privat ist, wird der Job übersprungen.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@main
