@@ -1,11 +1,9 @@
 # HausMeter für Home Assistant
 
-[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-1aa84f.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
-[![Release](https://img.shields.io/github/v/release/ChristiansTech-blog/ha-hausmeter?display_name=tag&sort=semver)](https://github.com/ChristiansTech-blog/ha-hausmeter/releases)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-41BDF5.svg)](https://www.home-assistant.io/)
-[![Validate](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/validate.yml/badge.svg)](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/validate.yml)
-[![Tests](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/tests.yml/badge.svg)](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/tests.yml)
-[![Lizenz](https://img.shields.io/github/license/ChristiansTech-blog/ha-hausmeter)](LICENSE)
+[![Validate](https://img.shields.io/github/actions/workflow/status/ChristiansTech-blog/ha-hausmeter/validate.yml?branch=main&label=Validate&logo=github)](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/validate.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/ChristiansTech-blog/ha-hausmeter/tests.yml?branch=main&label=Tests&logo=github)](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/tests.yml)
+[![release](https://img.shields.io/github/v/release/ChristiansTech-blog/ha-hausmeter?display_name=tag&sort=semver)](https://github.com/ChristiansTech-blog/ha-hausmeter/releases)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
 
 Liest die WiFi-IR-Leseköpfe von **Christians Technikshop** für Strom- und
 Wärmezähler direkt im Heimnetz aus – ohne MQTT, ohne Broker, ohne Kopieren und
