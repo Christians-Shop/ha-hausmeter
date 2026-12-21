@@ -18,19 +18,31 @@ _SPEC.loader.exec_module(record_device)
 
 
 async def test_record_and_anonymize(device: RunningDevice, tmp_path: Path) -> None:
-    """Ganzer Ablauf: Schlüssel gesetzt, abgemeldet, echte Kennungen entfernt."""
+    """Ganzer Ablauf: eigener Schlüssel angelegt und widerrufen, Kennungen entfernt."""
     device.sim.firmware = "0.8.0-dev.gabc1234"
+    ha_id, ha_key = device.sim.add_read_key("Home Assistant")
+    created: list[str] = []
+    original = device.sim.add_read_key
+
+    def spy(label: str, key: str | None = None) -> tuple[str, str]:
+        result = original(label, key)
+        created.append(result[1])
+        return result
+
+    device.sim.add_read_key = spy  # type: ignore[method-assign]
     rec = record_device.Recorder(tmp_path)
-    await record_device.run(HOST, device.port, "geheim123", rec, assume_yes=True)
+    await record_device.run(HOST, device.port, "geheim123", rec)
     rec.write(record_device.anonymize(rec.raw))
 
     assert rec.failures == 0
-    assert device.sim.read_key is not None
+    # Der Schlüssel von Home Assistant bleibt, der eigene ist wieder weg.
+    assert device.sim.read_keys == {ha_id: {"key": ha_key, "label": "Home Assistant"}}
     assert device.sim.sessions == set()
 
     everything = "".join(p.read_text("utf-8") for p in tmp_path.rglob("*.json"))
     assert "geheim123" not in everything
-    assert device.sim.read_key not in everything
+    assert created and created[0] not in everything
+    assert ha_key not in everything
 
     anon = tmp_path / "anonymized"
     identity = json.loads((anon / "status_401.json").read_text("utf-8"))
@@ -50,8 +62,8 @@ async def test_old_firmware_and_wrong_password(
     """Fehlende Kennung wird gemeldet; falsches Passwort bricht vor dem Schlüssel ab."""
     device.sim.identity_ids = False
     rec = record_device.Recorder(tmp_path)
-    await record_device.run(HOST, device.port, "falsch", rec, assume_yes=True)
+    await record_device.run(HOST, device.port, "falsch", rec)
 
     assert rec.failures == 4  # deviceType, serialNumber, fwVersion, Anmeldung
-    assert device.sim.read_key is None
+    assert device.sim.read_keys == {}
     assert "datapoints" not in rec.raw

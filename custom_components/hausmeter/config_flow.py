@@ -7,7 +7,8 @@ Wege in den Dialog:
 - Rekonfiguration (neue Adresse).
 
 In allen Fällen fragt der Dialog nur das Geräte-Passwort ab, legt damit einen
-zufälligen Lese-Schlüssel an und speichert nur diesen.
+eigenen, benannten Lese-Schlüssel an (das Gerät erzeugt ihn) und speichert nur
+diesen. Schlüssel anderer Nutzer des Geräts bleiben unberührt.
 """
 
 from __future__ import annotations
@@ -44,17 +45,22 @@ from .api import (
     InvalidPassword,
     InvalidReadKey,
     NotAHausMeter,
+    ReadKey,
+    ReadKeysFull,
+    ReadKeysUnsupported,
     TooManyAttempts,
-    generate_read_key,
 )
 from .const import (
     CLOUD_ENABLED,
     CONF_DEVICE_TYPE,
     CONF_READ_KEY,
+    CONF_READ_KEY_ID,
     CONF_SERIAL,
     DEFAULT_PORT,
     DOMAIN,
     ISSUE_UNSUPPORTED_API,
+    READ_KEY_LABEL,
+    READ_KEY_LABEL_MAX,
     SUPPORTED_API,
     device_unique_id,
     issue_id,
@@ -116,8 +122,7 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
         self._serial: str | None = None
         self._name: str | None = None
         # Nur im Speicher, solange der Dialog läuft; nie im Eintrag.
-        self._password: str | None = None
-        self._token: str | None = None
+        self._old_key_id: str | None = None
         self._password_step = "credentials"
 
     def _client(self, read_key: str | None = None) -> HausMeterClient:
@@ -249,30 +254,18 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            password = user_input[CONF_PASSWORD]
-            client = self._client()
-            try:
-                token = await client.async_login(password)
-                try:
-                    key_set = await client.async_read_key_set(token)
-                except HausMeterError:
-                    await client.async_logout(token)
-                    raise
-            except InvalidPassword:
-                errors["base"] = "invalid_password"
-            except TooManyAttempts:
-                errors["base"] = "too_many_attempts"
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unerwarteter Fehler bei der Anmeldung")
-                errors["base"] = "unknown"
+            result = await self._async_create_read_key(user_input[CONF_PASSWORD])
+            if isinstance(result, str):
+                if result in ("firmware_too_old", "device_not_set_up"):
+                    return self.async_abort(reason=result)
+                errors["base"] = result
             else:
-                self._password = password
-                self._token = token
-                if key_set:
-                    return await self.async_step_replace_key()
-                return await self._async_create_read_key()
+                # Gegenprobe: liest das Gerät mit dem neuen Schlüssel?
+                try:
+                    await self._client(result.key).async_get_catalog()
+                except HausMeterError:
+                    return self.async_abort(reason="read_key_failed")
+                return self._async_finish(result.key, result.id)
 
         return self.async_show_form(
             step_id=self._password_step,
@@ -281,93 +274,75 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders=self._placeholders,
         )
 
-    async def async_step_replace_key(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Es gibt schon einen Lese-Schlüssel: vor dem Ersetzen fragen."""
-        return self.async_show_menu(
-            step_id="replace_key",
-            menu_options=["replace_key_confirm", "replace_key_cancel"],
-            description_placeholders=self._placeholders,
-        )
+    def _read_key_label(self) -> str:
+        """Name des Schlüssels am Gerät, bei mehreren Instanzen unterscheidbar."""
+        location = (self.hass.config.location_name or "").strip()
+        if not location or location == "Home":
+            return READ_KEY_LABEL
+        return f"{READ_KEY_LABEL} {location}"[:READ_KEY_LABEL_MAX].rstrip()
 
-    async def async_step_replace_key_confirm(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Vorhandenen Schlüssel ersetzen."""
-        return await self._async_create_read_key()
+    async def _async_create_read_key(self, password: str) -> ReadKey | str:
+        """Anmelden, eigenen Schlüssel anlegen, alten eigenen widerrufen, abmelden.
 
-    async def async_step_replace_key_cancel(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Vorhandenen Schlüssel behalten und abbrechen."""
-        await self._async_end_session()
-        return self.async_abort(reason="read_key_kept")
-
-    async def _async_end_session(self) -> None:
-        if self._token is not None and self._host is not None:
-            await self._client().async_logout(self._token)
-        self._token = None
-        self._password = None
-
-    async def _async_create_read_key(self) -> ConfigFlowResult:
-        assert self._token is not None and self._password is not None
+        Gibt den neuen Schlüssel zurück oder den Fehlerschlüssel für den Dialog.
+        """
         client = self._client()
-        key = generate_read_key()
-        error: str | None = None
         try:
-            await client.async_set_read_key(self._token, self._password, key)
+            token = await client.async_login(password)
         except InvalidPassword:
-            error = "invalid_password"
+            return "invalid_password"
         except TooManyAttempts:
-            error = "too_many_attempts"
-        except DeviceNotSetUp:
-            error = "device_not_set_up"
+            return "too_many_attempts"
         except CannotConnect:
-            error = "cannot_connect"
-        finally:
-            await self._async_end_session()
-
-        if error == "device_not_set_up":
-            return self.async_abort(reason=error)
-        if error:
-            return self.async_show_form(
-                step_id=self._password_step,
-                data_schema=PASSWORD_SCHEMA,
-                errors={"base": error},
-                description_placeholders=self._placeholders,
-            )
-
-        # Gegenprobe: liest das Gerät mit dem neuen Schlüssel?
+            return "cannot_connect"
+        except Exception:
+            _LOGGER.exception("Unerwarteter Fehler bei der Anmeldung")
+            return "unknown"
         try:
-            await self._client(key).async_get_catalog()
-        except HausMeterError:
-            return self.async_abort(reason="read_key_failed")
-        return self._async_finish(key)
+            read_key = await client.async_create_read_key(
+                token, password, self._read_key_label()
+            )
+            if self._old_key_id and self._old_key_id != read_key.id:
+                await client.async_delete_read_key(token, self._old_key_id)
+        except InvalidPassword:
+            return "invalid_password"
+        except TooManyAttempts:
+            return "too_many_attempts"
+        except ReadKeysFull:
+            return "read_keys_full"
+        except ReadKeysUnsupported:
+            return "firmware_too_old"
+        except DeviceNotSetUp:
+            return "device_not_set_up"
+        except CannotConnect:
+            return "cannot_connect"
+        except Exception:
+            _LOGGER.exception("Unerwarteter Fehler beim Anlegen des Lese-Schlüssels")
+            return "unknown"
+        finally:
+            await client.async_logout(token)
+        return read_key
 
-    def _async_finish(self, read_key: str) -> ConfigFlowResult:
+    def _async_finish(self, read_key: str, key_id: str | None) -> ConfigFlowResult:
+        key_data = {CONF_READ_KEY: read_key, CONF_READ_KEY_ID: key_id}
         if self.source == SOURCE_REAUTH:
             return self.async_update_reload_and_abort(
-                self._get_reauth_entry(), data_updates={CONF_READ_KEY: read_key}
+                self._get_reauth_entry(), data_updates=key_data
             )
         if self.source == SOURCE_RECONFIGURE:
             return self.async_update_reload_and_abort(
                 self._get_reconfigure_entry(),
-                data_updates={
-                    CONF_HOST: self._host,
-                    CONF_PORT: self._port,
-                    CONF_READ_KEY: read_key,
-                },
+                data_updates={CONF_HOST: self._host, CONF_PORT: self._port} | key_data,
             )
         return self.async_create_entry(
             title=self._name or "HausMeter",
             data={
                 CONF_HOST: self._host,
                 CONF_PORT: self._port,
-                CONF_READ_KEY: read_key,
                 CONF_DEVICE_TYPE: self._device_type,
                 CONF_SERIAL: self._serial,
-            },
+            }
+            | key_data,
         )
 
     # ------------------------------------------------------------------
@@ -381,6 +356,7 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
         self._host = entry_data[CONF_HOST]
         self._port = entry_data.get(CONF_PORT, DEFAULT_PORT)
         self._name = self._get_reauth_entry().title
+        self._old_key_id = entry_data.get(CONF_READ_KEY_ID)
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -414,11 +390,14 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
                 try:
                     await self._client(read_key).async_get_catalog()
                 except InvalidReadKey:
+                    self._old_key_id = entry.data.get(CONF_READ_KEY_ID)
                     return await self.async_step_credentials()
                 except HausMeterError:
                     errors["base"] = "cannot_connect"
                 else:
-                    return self._async_finish(read_key)
+                    return self._async_finish(
+                        read_key, entry.data.get(CONF_READ_KEY_ID)
+                    )
 
         return self.async_show_form(
             step_id="reconfigure",

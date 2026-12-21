@@ -12,6 +12,10 @@ DEFAULT_PORT: Final = 80
 
 # Schlüssel im Konfigurationseintrag. Das Geräte-Passwort wird nie gespeichert.
 CONF_READ_KEY: Final = "read_key"
+CONF_READ_KEY_ID: Final = "read_key_id"
+# Name des eigenen Lese-Schlüssels am Gerät (höchstens 32 Zeichen).
+READ_KEY_LABEL: Final = "Home Assistant"
+READ_KEY_LABEL_MAX: Final = 32
 CONF_DEVICE_TYPE: Final = "device_type"
 CONF_SERIAL: Final = "serial"
 

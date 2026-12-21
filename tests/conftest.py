@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.hausmeter.const import (
     CONF_DEVICE_TYPE,
     CONF_READ_KEY,
+    CONF_READ_KEY_ID,
     CONF_SERIAL,
     DOMAIN,
     device_unique_id,
@@ -65,9 +66,14 @@ class RunningDevice:
         )
 
     def config_entry(self, read_key: str | None = None) -> MockConfigEntry:
-        """Eingerichteter Eintrag für dieses Gerät."""
+        """Eingerichteter Eintrag für dieses Gerät.
+
+        Ohne `read_key` legt der Simulator einen Schlüssel „Home Assistant“ an;
+        mit `read_key` steht genau dieser im Eintrag (das Gerät kennt ihn nicht).
+        """
+        key_id: str | None = None
         if read_key is None:
-            read_key = self.sim.read_key = "testschluessel-123"
+            key_id, read_key = self.sim.add_read_key("Home Assistant")
         return MockConfigEntry(
             domain=DOMAIN,
             title=self.sim.name,
@@ -76,6 +82,7 @@ class RunningDevice:
                 CONF_HOST: HOST,
                 CONF_PORT: self.port,
                 CONF_READ_KEY: read_key,
+                CONF_READ_KEY_ID: key_id,
                 CONF_DEVICE_TYPE: self.sim.device_type,
                 CONF_SERIAL: self.sim.serial,
             },

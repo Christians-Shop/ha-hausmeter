@@ -141,7 +141,8 @@ async def test_invalid_key_starts_reauth(
 ) -> None:
     """401 auf den Schlüssel → Reauth-Dialog."""
     entry = await _setup(hass, device)
-    device.sim.read_key = "in-der-web-ui-geaendert"
+    # Schlüssel von Home Assistant in der Web-Oberfläche widerrufen.
+    device.sim.read_keys.clear()
     await _poll(hass, entry)
 
     flows = hass.config_entries.flow.async_progress()
@@ -155,7 +156,7 @@ async def test_invalid_key_at_startup(
 ) -> None:
     """Schlüssel schon beim Start abgelehnt → Einrichtung scheitert mit Reauth."""
     entry = device.config_entry(read_key="veralteter-schluessel")
-    device.sim.read_key = "anderer-schluessel"
+    device.sim.add_read_key("Skript")
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_ERROR
@@ -301,9 +302,32 @@ async def test_diagnostics_redacts_key(
     """Der Lese-Schlüssel erscheint nicht in der Diagnose."""
     entry = await _setup(hass, device)
     diag = await get_diagnostics_for_config_entry(hass, hass_client, entry)
-    assert device.sim.read_key not in str(diag)
+    assert entry.data["read_key"] not in str(diag)
     assert diag["entry"]["data"]["read_key"] == "**REDACTED**"
     assert diag["values"]["ch0.1-0:16.7.0"] == -2450
+
+
+async def test_remove_entry_revokes_own_key(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Beim Entfernen widerruft die Integration nur ihren eigenen Schlüssel."""
+    script_id, _ = device.sim.add_read_key("Skript")
+    entry = await _setup(hass, device)
+    own_id = entry.data["read_key_id"]
+    assert own_id in device.sim.read_keys
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert list(device.sim.read_keys) == [script_id]
+
+
+async def test_remove_entry_device_unreachable(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Gerät nicht erreichbar: Entfernen klappt trotzdem, der Schlüssel bleibt."""
+    entry = await _setup(hass, device)
+    await device.server.close()
+    result = await hass.config_entries.async_remove(entry.entry_id)
+    assert result == {"require_restart": False}
+    assert hass.config_entries.async_get_entry(entry.entry_id) is None
 
 
 async def test_unload(hass: HomeAssistant, device: RunningDevice) -> None:

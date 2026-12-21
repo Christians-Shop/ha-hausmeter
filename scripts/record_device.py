@@ -4,13 +4,14 @@ Spielt dieselben Anfragen ab wie der Einrichtungsdialog der Integration:
 
 1. `GET /status` ohne Anmeldung → 401 mit Identität
 2. `POST /login` mit dem Geräte-Passwort → Sitzungs-Cookie
-3. `GET /config` → `readKeySet`
-4. `POST /read-key` mit zufälligem Schlüssel (ein vorhandener wird nur nach
-   Rückfrage ersetzt)
+3. `GET /read-keys` → Anzahl der vorhandenen Schlüssel (ohne Namen)
+4. `POST /read-keys` → eigener Schlüssel „Mitschnitt“, vom Gerät erzeugt;
+   vorhandene Schlüssel bleiben unberührt
 5. `GET /status` mit Sitzung (nur zur Information)
 6. `POST /logout`, danach Gegenprobe: die alte Sitzung muss abgelehnt werden
 7. `GET /datapoints` und `GET /readings` mit `Authorization: Bearer`
 8. Gegenprobe mit falschem Schlüssel → 401
+9. `DELETE /read-keys/self` → der Mitschnitt-Schlüssel wird wieder widerrufen
 
 Aufruf (aus dem Wurzelordner des Repositorys, Testumgebung aktiv):
 
@@ -26,9 +27,8 @@ kommen:
   Katalogs ersetzt; geeignet für `tests/fixtures`.
 - `report.txt` – Ablauf mit Statuscodes und Prüfergebnissen.
 
-Achtung: Das Skript setzt einen neuen Lese-Schlüssel. Ein schon in Home
-Assistant eingerichtetes Gerät verlangt danach eine erneute Anmeldung
-(Reauth). Das Skript daher vor der Einrichtung in Home Assistant ausführen.
+Das Skript belegt kurz einen Platz für Lese-Schlüssel und gibt ihn am Ende
+wieder frei. Andere Schlüssel, etwa der von Home Assistant, bleiben gültig.
 """
 
 from __future__ import annotations
@@ -191,7 +191,7 @@ def anonymize(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 async def run(  # noqa: PLR0915 – Ablauf bewusst am Stück
-    host: str, port: int, password: str, rec: Recorder, assume_yes: bool
+    host: str, port: int, password: str, rec: Recorder
 ) -> None:
     """Ablauf des Einrichtungsdialogs."""
     bracketed = f"[{host}]" if ":" in host and not host.startswith("[") else host
@@ -237,48 +237,49 @@ async def run(  # noqa: PLR0915 – Ablauf bewusst am Stück
             return
 
         try:
-            # 3. readKeySet
-            rec.log("3. GET /config (nur readKeySet)")
+            # 3. Vorhandene Schlüssel (nur die Anzahl, Namen sind privat)
+            rec.log("3. GET /read-keys (nur Anzahl)")
             status, body, resp = await _request(
-                session, base, "GET", "/config", token=token
+                session, base, "GET", "/read-keys", token=token
             )
-            key_set = isinstance(body, dict) and bool(body.get("readKeySet"))
+            keys = body.get("keys") if isinstance(body, dict) else None
             rec.store(
-                "config",
+                "read_keys_list",
                 status,
                 {
-                    "readKeySet": body.get("readKeySet")
-                    if isinstance(body, dict)
-                    else None
+                    "max": body.get("max") if isinstance(body, dict) else None,
+                    "count": len(keys) if isinstance(keys, list) else None,
                 },
                 _safe_headers(resp),
             )
             rec.check(
-                status == 200 and isinstance(body, dict) and "readKeySet" in body,
-                f"HTTP {status}, readKeySet={key_set}",
+                status == 200 and isinstance(keys, list),
+                f"HTTP {status}, {len(keys) if isinstance(keys, list) else '-'} Schlüssel",
             )
 
-            if key_set and not assume_yes:
-                answer = input(
-                    "  Am Gerät ist schon ein Lese-Schlüssel gesetzt. Ersetzen? [j/N] "
-                )
-                if answer.strip().lower() not in ("j", "ja", "y", "yes"):
-                    rec.log("  Abgebrochen, Schlüssel nicht ersetzt.")
-                    return
-
-            # 4. Schlüssel setzen
-            rec.log("4. POST /read-key")
-            read_key = secrets.token_urlsafe(32)
+            # 4. Eigenen Schlüssel anlegen
+            rec.log("4. POST /read-keys")
+            read_key: str | None = None
             status, body, resp = await _request(
                 session,
                 base,
                 "POST",
-                "/read-key",
-                json_body={"current": password, "key": read_key},
+                "/read-keys",
+                json_body={"current": password, "label": "Mitschnitt"},
                 token=token,
             )
-            rec.store("read_key", status, body, _safe_headers(resp))
-            if not rec.check(status == 200, f"HTTP {status} (erwartet 200)"):
+            if isinstance(body, dict):
+                read_key = body.get("key") if isinstance(body.get("key"), str) else None
+                rec.store(
+                    "read_keys_create",
+                    status,
+                    {k: v for k, v in body.items() if k != "key"},
+                    _safe_headers(resp),
+                )
+            if not rec.check(
+                status in (200, 201) and bool(read_key),
+                f"HTTP {status} (erwartet 201 mit key)",
+            ):
                 return
 
             # 5. Voller /status (nur zur Information, ohne Netzwerkfelder)
@@ -340,6 +341,15 @@ async def run(  # noqa: PLR0915 – Ablauf bewusst am Stück
         )
         rec.check(status == 401, f"HTTP {status} (erwartet 401)")
 
+        # 9. Eigenen Schlüssel wieder widerrufen
+        rec.log("9. DELETE /read-keys/self")
+        status, _, _ = await _request(
+            session, base, "DELETE", "/read-keys/self", key=read_key
+        )
+        rec.check(status in (200, 204), f"HTTP {status}")
+        status, _, _ = await _request(session, base, "GET", "/readings", key=read_key)
+        rec.check(status == 401, f"widerrufener Schlüssel abgelehnt (HTTP {status})")
+
 
 def main() -> int:
     """Einstieg."""
@@ -352,18 +362,13 @@ def main() -> int:
         required=True,
         help="Ausgabeverzeichnis (außerhalb des Repositorys)",
     )
-    parser.add_argument(
-        "--yes",
-        action="store_true",
-        help="vorhandenen Lese-Schlüssel ohne Rückfrage ersetzen",
-    )
     args = parser.parse_args()
 
     out = args.out.expanduser() / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     password = getpass.getpass("Geräte-Passwort: ")
     rec = Recorder(out)
     try:
-        asyncio.run(run(args.host, args.port, password, rec, args.yes))
+        asyncio.run(run(args.host, args.port, password, rec))
     except (aiohttp.ClientError, TimeoutError) as err:
         rec.check(False, f"Verbindung: {err or type(err).__name__}")
     finally:

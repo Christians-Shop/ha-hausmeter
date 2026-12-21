@@ -16,11 +16,10 @@ HausMeter ist eine Marke von Christians Technikshop.
 
 > [!NOTE]
 > **Stand: Entwicklung (0.1.0).** Die Leseköpfe mit HausMeter-Firmware kommen
-> in Kürze in den Handel. An echten Leseköpfen geprüft: Entdeckung,
-> Einrichtung, Ersetzen des Lese-Schlüssels, erneute Anmeldung, Diagnose und
-> die Sensoren von Wärmezählern (drei Zähler über M-Bus, einer davon am
-> Zusatzmodul). Die Sensoren für **Stromzähler** sind bisher nur gegen eine
-> Gerätesimulation getestet.
+> in Kürze in den Handel. An echten Leseköpfen geprüft: Entdeckung, Diagnose
+> und die Sensoren von Wärmezählern (drei Zähler über M-Bus, einer davon am
+> Zusatzmodul). Die eigenen Lese-Schlüssel je Nutzer und die Sensoren für
+> **Stromzähler** sind bisher nur gegen eine Gerätesimulation getestet.
 
 ## Anwendungsfälle
 
@@ -52,13 +51,13 @@ Zählern von Itron.
 
 **Nicht unterstützt:** Leseköpfe mit Tasmota-Firmware (die bisherige
 Ausführung, Artikel 800004/800005, bindest du weiter über MQTT ein),
-HausMeter-Firmware vor 0.8.0 und Leseköpfe anderer Hersteller.
+HausMeter-Firmware vor 0.9.0 und Leseköpfe anderer Hersteller.
 
 ## Voraussetzungen
 
 1. Der Lesekopf ist eingerichtet, wie in seiner Kurzanleitung beschrieben:
    Er ist in deinem WLAN und hat ein Geräte-Passwort.
-2. Die Firmware ist **0.8.0 oder neuer**. Die Version steht in der
+2. Die Firmware ist **0.9.0 oder neuer**. Die Version steht in der
    Web-Oberfläche des Lesekopfs unter *Firmware*, dort lässt sie sich auch
    aktualisieren.
 3. Home Assistant und Lesekopf sind im selben Netz. Für die Entdeckung muss
@@ -92,9 +91,7 @@ von selbst.
 1. Unter *Einstellungen → Geräte & Dienste* erscheint **„Entdeckt: HausMeter
    …“**. Auf **Hinzufügen** klicken.
 2. Das **Geräte-Passwort** eingeben.
-3. Hat das Gerät schon einen Lese-Schlüssel, fragt Home Assistant, ob er
-   ersetzt werden soll (siehe unten).
-4. Gerät benennen und einem Bereich zuordnen. Die Sensoren erscheinen sofort.
+3. Gerät benennen und einem Bereich zuordnen. Die Sensoren erscheinen sofort.
 
 Wird das Gerät nicht entdeckt: *Einstellungen → Geräte & Dienste →
 Integration hinzufügen → HausMeter* und die Adresse eintragen. Oder direkt:
@@ -112,15 +109,16 @@ Integration hinzufügen → HausMeter* und die Adresse eintragen. Oder direkt:
 
 ### Was beim Verbinden passiert
 
-Home Assistant meldet sich einmal mit dem Geräte-Passwort an und legt einen
-zufälligen **Lese-Schlüssel** an. Gespeichert wird nur dieser Schlüssel. Er
-erlaubt nur das Lesen von Zählerständen und aktuellen Werten, nicht das Ändern
-von Einstellungen. Danach meldet sich Home Assistant wieder ab.
+Home Assistant meldet sich einmal mit dem Geräte-Passwort an und lässt sich
+vom Lesekopf einen eigenen **Lese-Schlüssel** mit dem Namen „Home Assistant“
+erzeugen. Gespeichert wird nur dieser Schlüssel. Er erlaubt nur das Lesen von
+Zählerständen und aktuellen Werten, nicht das Ändern von Einstellungen.
+Danach meldet sich Home Assistant wieder ab.
 
-Ein Gerät hat genau **einen** Lese-Schlüssel. Ist schon einer eingerichtet,
-etwa für ein eigenes Skript, fragt Home Assistant vor dem Ersetzen nach:
-**Ersetzen und fortfahren** oder **Abbrechen, Schlüssel behalten**. Ein
-ersetzter Schlüssel gilt sofort nicht mehr.
+Ein Lesekopf hat Platz für **vier** Lese-Schlüssel. Andere Schlüssel, etwa
+für ein eigenes Skript oder ein zweites Home Assistant, bleiben unberührt. In
+der Web-Oberfläche des Lesekopfs siehst du alle Schlüssel mit ihrem Namen und
+kannst jeden einzeln widerrufen.
 
 ### Adresse ändern
 
@@ -280,8 +278,9 @@ verfügbar**. Alte Zahlen werden nie als aktuell angezeigt.
 - Der Lesekopf hält die Zählerwerte nur im Arbeitsspeicher. Nach einem
   Stromausfall sind die Sensoren nicht verfügbar, bis der Zähler wieder
   gelesen wurde (Strom: Sekunden, Wärme: nächste Auslesung).
-- Ein Gerät hat nur einen Lese-Schlüssel. Ein zweites Home Assistant oder ein
-  eigenes Skript müssen sich diesen Schlüssel teilen.
+- Ein Lesekopf hat Platz für vier Lese-Schlüssel. Sind alle belegt, meldet
+  die Einrichtung das; widerrufe dann in der Web-Oberfläche einen Schlüssel,
+  den du nicht mehr brauchst.
 - Welche Werte ein Stromzähler liefert, legt der Zähler fest, nicht die
   Integration (siehe PIN des Netzbetreibers).
 
@@ -295,7 +294,7 @@ Home Assistant findet den Lesekopf über mDNS (Zeroconf).
 1. Sind Lesekopf und Home Assistant im selben Netz und Subnetz?
 2. Läuft Home Assistant im Docker-Container, braucht er `network_mode: host`.
 3. Gäste-WLAN, VLANs oder eine „Client-Isolierung“ im Router blockieren mDNS.
-4. Ist die Firmware 0.8.0 oder neuer? Ältere Firmware lässt sich nicht
+4. Ist die Firmware 0.9.0 oder neuer? Ältere Firmware lässt sich nicht
    einrichten.
 
 Klappt es nicht, richtest du das Gerät mit seiner IP-Adresse von Hand ein.
@@ -333,7 +332,7 @@ beschrieben, danach erneut hinzufügen.
 <details>
 <summary><b>„Firmware zu alt“ oder Reparaturhinweis „Firmware aktualisieren“</b></summary>
 
-Die Firmware ist älter als 0.8.0. Aktualisiere sie über die Web-Oberfläche des
+Die Firmware ist älter als 0.9.0. Aktualisiere sie über die Web-Oberfläche des
 Lesekopfs. Bei einem schon eingerichteten Gerät kommen die Werte weiter an, der
 Hinweis verschwindet nach dem Update von selbst.
 
@@ -351,9 +350,11 @@ Assistant neu.
 <details>
 <summary><b>„Erneut authentifizieren“</b></summary>
 
-Der Lese-Schlüssel wurde in der Web-Oberfläche des Lesekopfs geändert oder
-gelöscht, oder ein anderes System hat ihn ersetzt. Klicke auf **Erneut
-authentifizieren** und gib das Geräte-Passwort ein.
+Der Lese-Schlüssel von Home Assistant wurde in der Web-Oberfläche des
+Lesekopfs widerrufen, oder der Lesekopf wurde auf Werkseinstellungen
+zurückgesetzt. Klicke auf **Erneut authentifizieren** und gib das
+Geräte-Passwort ein. Home Assistant legt dann einen neuen Schlüssel an und
+widerruft seinen alten, falls es ihn noch gibt.
 
 </details>
 
@@ -391,9 +392,10 @@ Die Integration wird wie jede andere entfernt:
 1. *Einstellungen → Geräte & Dienste → HausMeter → ⋮ → Löschen*.
 2. Im Marketplace HausMeter deinstallieren, wenn du keinen Lesekopf mehr
    nutzt.
-3. Der Lese-Schlüssel bleibt auf dem Gerät gespeichert. Du kannst ihn in der
-   Web-Oberfläche des Lesekopfs löschen: *Einstellungen*, Expertenansicht
-   einschalten, Karte *Lese-Schlüssel*.
+3. Beim Löschen widerruft Home Assistant seinen eigenen Lese-Schlüssel am
+   Lesekopf. Ist der Lesekopf dabei nicht erreichbar, bleibt der Schlüssel
+   stehen; du kannst ihn in der Web-Oberfläche des Lesekopfs widerrufen:
+   *Einstellungen*, Expertenansicht einschalten, Karte *Lese-Schlüssel*.
 
 ## Mitmachen
 
