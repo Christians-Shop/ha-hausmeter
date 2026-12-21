@@ -19,6 +19,7 @@ _SPEC.loader.exec_module(record_device)
 
 async def test_record_and_anonymize(device: RunningDevice, tmp_path: Path) -> None:
     """Ganzer Ablauf: Schlüssel gesetzt, abgemeldet, echte Kennungen entfernt."""
+    device.sim.firmware = "0.8.0-dev.gabc1234"
     rec = record_device.Recorder(tmp_path)
     await record_device.run(HOST, device.port, "geheim123", rec, assume_yes=True)
     rec.write(record_device.anonymize(rec.raw))
@@ -35,6 +36,7 @@ async def test_record_and_anonymize(device: RunningDevice, tmp_path: Path) -> No
     identity = json.loads((anon / "status_401.json").read_text("utf-8"))
     assert identity["serialNumber"] == record_device.FAKE_SERIAL
     assert identity["dev"] == record_device.FAKE_NAME
+    assert identity["fwVersion"] == "0.8.0-dev.g0000000"
     anon_text = "".join(p.read_text("utf-8") for p in anon.glob("*.json"))
     assert device.sim.serial not in anon_text
     assert "1 HAG 10 00 06 43 f0" not in anon_text

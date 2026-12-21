@@ -21,6 +21,8 @@ from custom_components.hausmeter.api import (
     generate_read_key,
 )
 
+from .simulator import load_fixture
+
 BASE = "http://192.0.2.10:80/api/v1"
 
 
@@ -211,3 +213,19 @@ async def test_catalog_skips_bad_entries(
     catalog = await client.async_get_catalog()
     assert list(catalog.datapoints) == ["ch0.x"]
     assert catalog.channels == {"ch0": "A"}
+
+
+async def test_identity_from_real_device_response(
+    client: HausMeterClient, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """401 von /status, wie ein echtes Gerät ihn sendet (Kennungen ersetzt)."""
+    aioclient_mock.get(
+        f"{BASE}/status", status=401, json=load_fixture("strom_status_401.json")
+    )
+    identity = await client.async_get_identity()
+    assert identity.device_type == "cts_wifi_ir_smi_v32"
+    assert identity.serial == "000000000001"
+    assert identity.firmware == "0.8.0-dev.g0000000"
+    assert identity.product == "CTS WiFi IR SMI V32"
+    assert identity.name == "HausMeter Test"
+    assert not identity.setup_required

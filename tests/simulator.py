@@ -46,6 +46,7 @@ class DeviceSimulator:
         self.password: str | None = "geheim123"
         self.read_key: str | None = None
         self.identity_ids = True
+        self.firmware = "0.8.0"
         self.datapoints: dict[str, Any] = load_fixture(f"{kind}_datapoints.json")
         self.readings: list[dict[str, Any]] = load_fixture(f"{kind}_readings.json")
         self.sessions: set[str] = set()
@@ -97,7 +98,7 @@ class DeviceSimulator:
             body |= {
                 "deviceType": self.device_type,
                 "serialNumber": self.serial,
-                "fwVersion": "0.8.0",
+                "fwVersion": self.firmware,
             }
         if not self._session_ok(request):
             return web.json_response(body, status=401)

@@ -160,6 +160,11 @@ def anonymize(raw: dict[str, Any]) -> dict[str, Any]:
             identity["dev"] = FAKE_NAME
         if identity.get("mdns"):
             identity["mdns"] = FAKE_MDNS
+        # Entwicklungsstände tragen einen Commit-Hash: X.Y.Z-dev.g<hash>.
+        if isinstance(identity.get("fwVersion"), str):
+            identity["fwVersion"] = re.sub(
+                r"\.g[0-9a-f]+$", ".g0000000", identity["fwVersion"]
+            )
         result["status_401"] = identity
 
     catalog = copy.deepcopy(raw.get("datapoints", {}).get("body"))

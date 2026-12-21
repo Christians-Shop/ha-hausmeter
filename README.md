@@ -7,8 +7,11 @@ Geräte-Passwort.
 
 HausMeter ist eine Marke von Christians Technikshop.
 
-> **Stand: Entwicklung (0.1.0).** Getestet gegen eine Gerätesimulation, noch
-> nicht gegen ein echtes Gerät.
+> **Stand: Entwicklung (0.1.0).** An einem echten Lesekopf (Strom, Firmware
+> 0.8.0 in Entwicklung) geprüft: Entdeckung, Einrichtung mit Passwort,
+> Ersetzen des Lese-Schlüssels, erneute Anmeldung, Diagnose. Noch **nicht** an
+> einem echten Zähler geprüft: Sensoren und Werte sind bisher nur gegen eine
+> Gerätesimulation getestet.
 
 **Voraussetzung:** Lesekopf-Firmware **0.8.0** oder neuer (die erste Version
 nach 0.7.0; sie erscheint demnächst). Ältere Firmware lässt sich nicht
