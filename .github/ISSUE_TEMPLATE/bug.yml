@@ -1,0 +1,66 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie beschrieben.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke, dass du dir die Zeit nimmst. Bitte ein Fehler je Issue und vorher
+        kurz nachsehen, ob es ihn schon gibt. Sicherheitslücken bitte **nicht**
+        hier melden, sondern wie in SECURITY.md beschrieben.
+  - type: checkboxes
+    attributes:
+      label: Vorab geprüft
+      options:
+        - label: Ich habe die Fehlersuche im README gelesen.
+          required: true
+        - label: Es gibt noch kein Issue zu diesem Fehler.
+          required: true
+  - type: textarea
+    attributes:
+      label: Was passiert?
+      description: Was hast du erwartet, was ist stattdessen passiert?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: |
+        1. …
+        2. …
+  - type: input
+    attributes:
+      label: Version der Integration
+      placeholder: z. B. 0.1.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Home-Assistant-Version
+      placeholder: z. B. 2026.12.3
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Lesekopf und Firmware
+      description: Modell und Firmware-Version, wie sie auf der Geräteseite in Home Assistant stehen.
+      placeholder: z. B. CTS WiFi IR SMI V32, Firmware 0.8.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Zähler
+      description: Hersteller und Typ des Zählers, falls bekannt.
+  - type: textarea
+    attributes:
+      label: Diagnosedaten
+      description: >-
+        Geräte & Dienste → HausMeter → ⋮ → Diagnose herunterladen. Die Datei
+        hierher ziehen. Sie enthält keinen Lese-Schlüssel.
+  - type: textarea
+    attributes:
+      label: Protokoll
+      description: >-
+        HausMeter → ⋮ → Debug-Protokollierung aktivieren, Fehler auslösen,
+        wieder ausschalten. Die relevanten Zeilen hier einfügen.
+      render: text

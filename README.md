@@ -5,145 +5,214 @@
 [![release](https://img.shields.io/github/v/release/ChristiansTech-blog/ha-hausmeter?display_name=tag&sort=semver)](https://github.com/ChristiansTech-blog/ha-hausmeter/releases)
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
 
-Liest die WiFi-IR-Leseköpfe von **Christians Technikshop** für Strom- und
-Wärmezähler direkt im Heimnetz aus – ohne MQTT, ohne Broker, ohne Kopieren und
-Einfügen. Home Assistant findet die Geräte von selbst; zum Verbinden genügt das
-Geräte-Passwort.
+Die Integration **HausMeter** bringt die WiFi-IR-Leseköpfe von
+**Christians Technikshop** für Strom- und
+Wärmezähler in Home Assistant. Der Lesekopf sitzt auf der optischen
+Schnittstelle des Zählers und stellt Zählerstände und aktuelle Werte im
+Heimnetz bereit. Home Assistant findet ihn von selbst, zum Verbinden genügt das
+Geräte-Passwort. Es braucht kein MQTT, keinen Broker und keine Cloud.
 
 HausMeter ist eine Marke von Christians Technikshop.
 
-> **Stand: Entwicklung (0.1.0).** An echten Leseköpfen mit Firmware 0.8.0
-> (in Entwicklung) geprüft: Entdeckung, Einrichtung mit Passwort, Ersetzen des
-> Lese-Schlüssels, erneute Anmeldung, Diagnose sowie die Sensoren von
-> Wärmezählern (drei Zähler über M-Bus, einer davon am Zusatzmodul). Die
-> Sensoren für **Stromzähler** sind bisher nur gegen eine Gerätesimulation
-> getestet.
+> [!NOTE]
+> **Stand: Entwicklung (0.1.0).** An echten Leseköpfen geprüft: Entdeckung,
+> Einrichtung, Ersetzen des Lese-Schlüssels, erneute Anmeldung, Diagnose und
+> die Sensoren von Wärmezählern (drei Zähler über M-Bus, einer davon am
+> Zusatzmodul). Die Sensoren für **Stromzähler** sind bisher nur gegen eine
+> Gerätesimulation getestet.
 
-**Voraussetzung:** Lesekopf-Firmware **0.8.0** oder neuer (die erste Version
-nach 0.7.0; sie erscheint demnächst). Ältere Firmware lässt sich nicht
-einrichten. Home Assistant meldet dann „Firmware zu alt“. Aktualisieren
-lässt sich die Firmware in der Web-Oberfläche des Lesekopfs.
+## Anwendungsfälle
 
-## Einrichtung
-
-1. **Integration installieren** – einmalig über den Home-Assistant-Marketplace
-   (Einstellungen → Marketplace → „HausMeter“ suchen → Installieren), danach
-   Home Assistant neu starten. Solange HausMeter noch nicht im Katalog steht,
-   bindet dieser Knopf das Repository in deinen Marketplace ein:
-
-   [![HausMeter im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
-2. **Gerät wird entdeckt** – unter *Einstellungen → Geräte & Dienste*
-   erscheint „Entdeckt: HausMeter …“. Auf **Hinzufügen** klicken.
-3. **Geräte-Passwort eingeben** – das Passwort, mit dem du dich an der
-   Web-Oberfläche des Lesekopfs anmeldest.
-4. **Fertig** – Zählerstände, Leistung und (je nach Zähler) Spannungen,
-   Ströme oder Wärmewerte erscheinen als Sensoren und lassen sich direkt im
-   Energie-Dashboard verwenden.
-
-Wird das Gerät nicht entdeckt (z. B. Home Assistant im Docker-Container ohne
-mDNS): *Einstellungen → Geräte & Dienste → Integration hinzufügen →
-HausMeter* und die IP-Adresse des Lesekopfs eintragen. Oder direkt:
-
-[![HausMeter hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hausmeter)
-
-### Was beim Verbinden passiert
-
-Home Assistant meldet sich einmal mit dem Geräte-Passwort an und legt damit
-einen zufälligen **Lese-Schlüssel** an. Gespeichert wird nur dieser Schlüssel,
-nicht das Passwort. Der Schlüssel erlaubt nur das Lesen von Zählerständen und
-aktuellen Werten.
-
-Ein Gerät hat genau **einen** Lese-Schlüssel. Ist schon einer eingerichtet
-(z. B. für ein eigenes Skript), fragt Home Assistant vor dem Ersetzen nach.
-Wird der Schlüssel später in der Web-Oberfläche geändert, meldet Home Assistant
-„Erneut authentifizieren“ – dann einfach wieder das Passwort eingeben.
-
-Ein Lesekopf, der noch nicht eingerichtet ist (kein Geräte-Passwort), wird
-erkannt; Home Assistant bittet dann, ihn zuerst über seine Web-Oberfläche
-einzurichten.
+- **Energie-Dashboard:** Netzbezug und Einspeisung direkt vom Stromzähler,
+  ohne Zwischenzähler. Zusammen mit einer PV-Anlage ergibt das Eigenverbrauch
+  und Autarkiegrad.
+- **Überschuss nutzen:** Wallbox, Heizstab oder Spülmaschine einschalten,
+  wenn gerade ins Netz eingespeist wird.
+- **Grundlast finden:** Die Wirkleistung in der Nacht zeigt, was dauerhaft
+  läuft, die Werte je Phase zeigen, auf welcher Phase.
+- **Verbrauch je Monat oder Abrechnungszeitraum:** Strom und Wärme, z. B. für
+  die Nebenkostenabrechnung.
+- **Wärme beobachten:** Wärmeleistung, Vor- und Rücklauftemperatur und
+  Durchfluss zeigen, wann und wie viel Wärme abgenommen wird.
+- **Ausfall bemerken:** eine Nachricht, wenn der Lesekopf keine Werte mehr
+  liefert, etwa weil er vom Zähler abgefallen ist.
 
 ## Unterstützte Geräte
 
 | Gerät | Zähler | Abfrage |
 |---|---|---|
-| WiFi-IR-Lesekopf Strom | SML-Stromzähler (moderne Messeinrichtung) | alle 10 s |
-| WiFi-IR-Lesekopf Wärme | Wärmemengenzähler (M-Bus, IEC 62056-21) | alle 60 s; der Lesekopf liest den Zähler selbst in seinem eingestellten Takt aus |
+| WiFi-IR-Lesekopf Strom (z. B. CTS WiFi IR SMI V32) | Stromzähler mit SML-Schnittstelle (moderne Messeinrichtung) | alle 10 s |
+| WiFi-IR-Lesekopf Wärme | Wärmezähler über M-Bus oder IEC 62056-21 | alle 60 s |
+| Zusatzmodul für einen zweiten Zähler | wie oben | mit dem Lesekopf |
 
-Ein zweiter Zähler am Zusatzmodul erscheint als eigenes (Kind-)Gerät. Wird
-das Zusatzmodul dauerhaft entfernt, lässt sich das Kindgerät unter
-*Geräte & Dienste → HausMeter → Gerät → ⋮ → Löschen* entfernen. Das geht
-erst, wenn der Lesekopf den Kanal nicht mehr meldet. Automatisch löscht die
-Integration nichts, denn nach einem Neustart des Lesekopfs fehlen die Kanäle
-kurz, bis die ersten Telegramme da sind.
+Home Assistant zeigt Modell und Gerätenamen so, wie der Lesekopf sie meldet.
 
-## Sensoren
+**Nicht unterstützt:**
 
-Welche Sensoren es gibt, bestimmt der Zähler – die Integration legt an, was
+- Leseköpfe mit Firmware **vor 0.8.0**. Sie lassen sich nicht einrichten,
+  Home Assistant meldet dann „Firmware zu alt“.
+- Leseköpfe anderer Hersteller und ältere Leseköpfe ohne WLAN.
+
+## Voraussetzungen
+
+1. Der Lesekopf ist über seine Web-Oberfläche eingerichtet: Er ist im WLAN
+   und hat ein Geräte-Passwort.
+2. Die Firmware ist **0.8.0 oder neuer**. Die Version steht in der
+   Web-Oberfläche des Lesekopfs, dort lässt sie sich auch aktualisieren.
+3. Home Assistant und Lesekopf sind im selben Netz. Für die Entdeckung muss
+   mDNS durchkommen. Wenn nicht, trägst du die IP-Adresse von Hand ein.
+4. Home Assistant **2026.10** oder neuer.
+
+## Installation
+
+Einmalig über den Home-Assistant-Marketplace: *Einstellungen → Marketplace*,
+„HausMeter“ suchen, **Installieren**, danach Home Assistant neu starten.
+Solange HausMeter noch nicht im Katalog steht, bindet dieser Knopf das
+Repository in deinen Marketplace ein:
+
+[![HausMeter im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
+
+<details>
+<summary>Ohne Marketplace installieren</summary>
+
+Den Ordner `custom_components/hausmeter` aus dem
+[neuesten Release](https://github.com/ChristiansTech-blog/ha-hausmeter/releases)
+nach `config/custom_components/hausmeter` kopieren und Home Assistant neu
+starten. Updates musst du dann selbst einspielen.
+
+</details>
+
+Nach der Installation findet Home Assistant jeden HausMeter-Lesekopf im Netz
+von selbst.
+
+## Einrichtung
+
+1. Unter *Einstellungen → Geräte & Dienste* erscheint **„Entdeckt: HausMeter
+   …“**. Auf **Hinzufügen** klicken.
+2. Das **Geräte-Passwort** eingeben.
+3. Hat das Gerät schon einen Lese-Schlüssel, fragt Home Assistant, ob er
+   ersetzt werden soll (siehe unten).
+4. Gerät benennen und einem Bereich zuordnen. Die Sensoren erscheinen sofort.
+
+Wird das Gerät nicht entdeckt: *Einstellungen → Geräte & Dienste →
+Integration hinzufügen → HausMeter* und die Adresse eintragen. Oder direkt:
+
+[![HausMeter hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hausmeter)
+
+### Eingaben
+
+- **Adresse:** IP-Adresse oder Hostname des Lesekopfs, z. B. `192.168.1.50`.
+  Wird nur bei der Einrichtung von Hand abgefragt, entdeckte Geräte bringen
+  ihre Adresse mit. Du findest sie in der Web-Oberfläche des Lesekopfs oder
+  in der Geräteliste deines Routers.
+- **Geräte-Passwort:** das Passwort, mit dem du dich an der Web-Oberfläche des
+  Lesekopfs anmeldest. Es wird **nicht gespeichert**.
+
+### Was beim Verbinden passiert
+
+Home Assistant meldet sich einmal mit dem Geräte-Passwort an und legt einen
+zufälligen **Lese-Schlüssel** an. Gespeichert wird nur dieser Schlüssel. Er
+erlaubt nur das Lesen von Zählerständen und aktuellen Werten, nicht das Ändern
+von Einstellungen. Danach meldet sich Home Assistant wieder ab.
+
+Ein Gerät hat genau **einen** Lese-Schlüssel. Ist schon einer eingerichtet,
+etwa für ein eigenes Skript, fragt Home Assistant vor dem Ersetzen nach:
+**Ersetzen und fortfahren** oder **Abbrechen, Schlüssel behalten**. Ein
+ersetzter Schlüssel gilt sofort nicht mehr.
+
+### Adresse ändern
+
+Bekommt der Lesekopf eine neue IP-Adresse, zieht die Entdeckung sie meist
+selbst nach. Von Hand: *Geräte & Dienste → HausMeter → ⋮ → Neu konfigurieren*.
+Home Assistant prüft dabei, dass unter der neuen Adresse dasselbe Gerät
+antwortet.
+
+## Funktionen
+
+Welche Sensoren es gibt, bestimmt der Zähler. Die Integration legt an, was
 der Lesekopf in seinem Katalog meldet, auch wenn ein Wert erst später
-dazukommt.
+dazukommt. Zählerstände liefert das Gerät in Wh, Home Assistant zeigt sie in
+kWh an.
 
-- **Strom:** Bezug/Einspeisung gesamt und je Tarif (kWh), Wirkleistung
-  gesamt und je Phase (W), Spannung (V), Strom (A), Netzfrequenz (Hz),
-  Leistungsfaktor; Blindgrößen und Phasenwinkel standardmäßig ausgeblendet.
-- **Wärme:** Wärmemenge (kWh), Wärmeleistung (W), Volumen (m³), Durchfluss
-  (m³/h), Vor- und Rücklauftemperatur (°C), Temperaturdifferenz (K).
-- **Diagnose:** Textangaben des Zählers (z. B. Geräte-ID, Hersteller).
+### Sensoren für Strom
 
-Liegt kein aktueller Wert vor (Lesekopf abgefallen, Wärmezähler-Auslesung
-überfällig), werden die Sensoren **nicht verfügbar** – es werden keine alten
-Zahlen als aktuell angezeigt.
+- **Bezug gesamt**, **Bezug Tarif 1**, **Bezug Tarif 2**
+  - Zählerstand des Netzbezugs in kWh, fürs Energie-Dashboard geeignet.
+  - Tarife nur bei Zählern, die sie melden.
+- **Einspeisung gesamt**, **Einspeisung Tarif 1**, **Einspeisung Tarif 2**
+  - Zählerstand der Einspeisung in kWh. Nur bei Zweirichtungszählern.
+- **Wirkleistung**, **Wirkleistung L1/L2/L3**
+  - Aktuelle Leistung in W, gesamt und je Phase. Bei den meisten Zählern ist
+    sie bei Einspeisung negativ.
+- **Spannung L1/L2/L3** (V), **Strom L1/L2/L3** (A), **Netzfrequenz** (Hz),
+  **Leistungsfaktor**
+  - Nur bei Zählern, die diese Werte freigeben. Viele Zähler zeigen sie erst
+    nach Eingabe der PIN des Netzbetreibers.
+- **Blindenergie Bezug/Einspeisung**, **Blindleistung L1/L2/L3**,
+  **Phasenwinkel**
+  - Standardmäßig deaktiviert.
 
-## Anwendungsfälle
+> [!TIP]
+> Fürs Energie-Dashboard nimmst du **Bezug gesamt** als Netzbezug und
+> **Einspeisung gesamt** als Netzeinspeisung, bei Zweitarifzählern die
+> Tarifwerte einzeln.
 
-- **Energie-Dashboard:** Netzbezug und Einspeisung direkt vom Stromzähler,
-  ohne Zwischenzähler und ohne Cloud. Zusammen mit einer PV-Anlage ergibt das
-  Eigenverbrauch und Autarkiegrad.
-- **Überschuss nutzen:** Verbraucher wie Wallbox, Heizstab oder Spülmaschine
-  einschalten, wenn gerade ins Netz eingespeist wird.
-- **Grundlast finden:** Die Wirkleistung nachts zeigt, was dauerhaft läuft.
-  Die Werte je Phase zeigen, auf welcher Phase.
-- **Monats- und Jahresverbrauch:** Strom und Wärme je Monat oder
-  Abrechnungszeitraum, z. B. für die Nebenkostenabrechnung.
-- **Wärme beobachten:** Wärmeleistung, Vor- und Rücklauftemperatur und
-  Durchfluss zeigen, wann und wie die Heizung arbeitet.
-- **Ausfall bemerken:** Eine Nachricht, wenn der Lesekopf keine Werte mehr
-  liefert, etwa weil er vom Zähler abgefallen ist.
+### Sensoren für Wärme
+
+- **Wärmemenge**: Zählerstand in kWh, fürs Energie-Dashboard geeignet.
+- **Wärmeleistung**: aktuelle Leistung in W.
+- **Volumen**: Zählerstand in m³.
+- **Durchfluss**: in m³/h.
+- **Vorlauftemperatur**, **Rücklauftemperatur**: in °C.
+- **Temperaturdifferenz**: in K.
+
+### Textangaben (Diagnose)
+
+Angaben wie Geräte-ID, Hersteller, Medium, Zustand oder Zählerzeit erscheinen
+unter **Diagnose**, mit dem Namen, den der Lesekopf meldet.
+
+Werte, die die Integration keiner bekannten Größe zuordnen kann, erscheinen mit
+ihrer Einheit, sind aber standardmäßig deaktiviert.
+
+> [!IMPORTANT]
+> Deaktivierte Sensoren schaltest du unter *Gerät → Entitäten → Sensor →
+> Einstellungen → Aktiviert* ein.
+
+### Zweiter Zähler am Zusatzmodul
+
+Ein zweiter Zähler erscheint als eigenes Gerät, verknüpft mit dem Lesekopf.
+Wird das Zusatzmodul dauerhaft entfernt, lässt sich das Gerät unter
+*Gerät → ⋮ → Löschen* entfernen. Das geht erst, wenn der Lesekopf den Kanal
+nicht mehr meldet. Von selbst löscht die Integration nichts: Nach einem
+Neustart des Lesekopfs fehlen die Kanäle kurz, bis die ersten Telegramme
+ankommen.
+
+### Aktionen
+
+Die Integration stellt keine eigenen Aktionen bereit.
 
 ## Beispiele
 
-Die Entitäts-IDs unten sind Beispiele. Die echten stehen unter
-*Einstellungen → Geräte & Dienste → HausMeter → Gerät*.
-
-### Energie-Dashboard einrichten
-
-*Einstellungen → Dashboards → Energie → Stromnetz hinzufügen*:
-
-- **Netzbezug:** Sensor „Bezug gesamt“ (bei Zweitarifzählern „Bezug Tarif 1“
-  und „Bezug Tarif 2“ einzeln)
-- **Netzeinspeisung:** Sensor „Einspeisung gesamt“
-
-Die Zählerstände liefert das Gerät in Wh. Home Assistant zeigt sie in kWh an,
-die Statistik bleibt dabei durchgehend.
+Die Entitäts-IDs sind Beispiele für einen Lesekopf namens „HausMeter Strom“.
+Die echten stehen unter *Geräte & Dienste → HausMeter → Gerät*.
 
 ### Verbrauch je Monat
 
 *Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen →
-Verbrauchszähler*: als Eingangssensor „Bezug gesamt“ (oder „Wärmemenge“)
-wählen, Zyklus „Monatlich“. Der Helfer zählt ab Monatsanfang und setzt sich
-selbst zurück.
+Verbrauchszähler*: Eingangssensor **Bezug gesamt** oder **Wärmemenge**, Zyklus
+**Monatlich**. Der Helfer zählt ab Monatsanfang und setzt sich selbst zurück.
 
-### Überschuss: Verbraucher einschalten
+### Heizstab bei Überschuss einschalten
 
-Bei den meisten Stromzählern ist die Wirkleistung bei Einspeisung negativ.
-Ob das für deinen Zähler gilt, zeigt der Verlauf von „Wirkleistung“ an einem
-sonnigen Mittag.
+Wird 10 Minuten lang mehr als 2 kW eingespeist, geht der Heizstab an. Prüfe
+vorher am Verlauf der Wirkleistung an einem sonnigen Mittag, ob dein Zähler
+Einspeisung negativ meldet.
 
 ```yaml
 alias: Heizstab bei Überschuss einschalten
-description: Wird 10 Minuten lang mehr als 2 kW eingespeist, Heizstab an.
 triggers:
   - trigger: numeric_state
-    entity_id: sensor.hausmeter_strom_active_power
+    entity_id: sensor.hausmeter_strom_wirkleistung
     below: -2000
     for:
       minutes: 10
@@ -154,26 +223,23 @@ actions:
 mode: single
 ```
 
-Ein zweiter Ablauf mit `above: -200` schaltet wieder aus. Der Abstand
-zwischen beiden Schwellen verhindert, dass der Verbraucher bei wechselnder
-Bewölkung ständig an- und ausgeht.
+Ein zweiter Ablauf mit `above: -200` schaltet wieder aus. Der Abstand zwischen
+den Schwellen verhindert ständiges Schalten bei wechselnder Bewölkung.
 
 ### Nachricht, wenn der Lesekopf keine Werte liefert
 
-Fehlt ein aktueller Wert, wird der Sensor **nicht verfügbar** (siehe oben).
-Darauf lässt sich direkt reagieren:
-
 ```yaml
 alias: HausMeter liefert keine Werte
-description: Nachricht, wenn der Zählerstand 30 Minuten nicht verfügbar ist.
 triggers:
   - trigger: state
-    entity_id: sensor.hausmeter_strom_energy_import
+    entity_id: sensor.hausmeter_strom_bezug_gesamt
     to: unavailable
     for:
       minutes: 30
 actions:
-  - action: notify.notify
+  - action: notify.send_message
+    target:
+      entity_id: notify.mein_handy
     data:
       title: HausMeter
       message: >-
@@ -182,53 +248,142 @@ actions:
 mode: single
 ```
 
-Beim Wärmezähler die Frist an den eingestellten Abfragetakt anpassen. Bei
+Beim Wärmezähler die Frist an den Abfragetakt des Lesekopfs anpassen. Bei
 stündlicher Auslesung sind kurze Lücken normal.
+
+## Aktualisierung der Daten
+
+Home Assistant fragt den Lesekopf im Heimnetz ab (lokale Abfrage):
+
+- **Stromzähler:** alle **10 Sekunden** die aktuellen Werte.
+- **Wärmezähler:** alle **60 Sekunden**. Den Zähler selbst liest der Lesekopf
+  in dem Takt aus, der in seiner Web-Oberfläche eingestellt ist.
+- **Katalog der Werte:** alle 5 Minuten. So erscheinen neue Werte, etwa nach
+  Anschluss eines Zusatzmoduls, ohne Neueinrichtung.
+
+Liegt kein aktueller Wert vor, weil der Lesekopf abgefallen oder eine
+Wärmezähler-Auslesung überfällig ist, werden die Sensoren **nicht
+verfügbar**. Alte Zahlen werden nie als aktuell angezeigt.
 
 ## Bekannte Grenzen
 
-- Nur lokaler Zugriff; ein Weg über das HausMeter-Konto (Cloud) ist geplant.
-- Die Integration konfiguriert das Gerät nicht (außer dem Lese-Schlüssel) und
-  löst keine Wärmezähler-Auslesung aus.
-- Kein MQTT – wer MQTT nutzen will, stellt es in der Web-Oberfläche des
-  Lesekopfs ein.
+- Die Integration ändert keine Einstellungen am Lesekopf, außer dem
+  Lese-Schlüssel, und löst keine Wärmezähler-Auslesung aus.
+- Kein MQTT. Wer MQTT nutzen will, stellt es in der Web-Oberfläche des
+  Lesekopfs ein. Beides lässt sich parallel nutzen.
 - Ein Wärmezähler mit Abfragetakt „nur auf Anforderung“ wird 15 Minuten nach
   einer Auslesung als nicht verfügbar angezeigt.
+- Ein Gerät hat nur einen Lese-Schlüssel. Ein zweites Home Assistant oder ein
+  eigenes Skript müssen sich diesen Schlüssel teilen.
+- Welche Werte ein Stromzähler liefert, legt der Zähler fest, nicht die
+  Integration (siehe PIN des Netzbetreibers).
 
 ## Fehlersuche
 
-- **Nicht entdeckt:** Lesekopf und Home Assistant im selben Netz? mDNS im
-  Router/Container erlaubt? Sonst IP-Adresse manuell eintragen.
-- **„Zu viele Fehlversuche“:** Der Lesekopf sperrt nach 5 falschen
-  Passwörtern eine Minute lang.
-- **Sensoren nicht verfügbar:** In der Web-Oberfläche des Lesekopfs unter
-  Diagnose nachsehen, ob er Telegramme vom Zähler empfängt.
-- **Reparaturhinweis „Firmware aktualisieren“:** Der Lesekopf meldet seinen
-  Gerätetyp und seine Seriennummer nicht mehr (ältere Firmware). Die Werte
-  kommen weiter an. Firmware über die Web-Oberfläche aktualisieren.
-- **Reparaturhinweis „Integration aktualisieren“:** Die Firmware spricht
-  eine neuere Version der Schnittstelle. Integration aktualisieren und Home
-  Assistant neu starten.
-- **Diagnosedaten:** *Geräte & Dienste → HausMeter → ⋮ → Diagnose
-  herunterladen* (ohne Lese-Schlüssel).
+<details>
+<summary><b>Das Gerät wird nicht entdeckt</b></summary>
+
+Home Assistant findet den Lesekopf über mDNS (Zeroconf).
+
+1. Sind Lesekopf und Home Assistant im selben Netz und Subnetz?
+2. Läuft Home Assistant im Docker-Container, braucht er `network_mode: host`.
+3. Gäste-WLAN, VLANs oder eine „Client-Isolierung“ im Router blockieren mDNS.
+4. Ist die Firmware 0.8.0 oder neuer? Ältere Firmware lässt sich nicht
+   einrichten.
+
+Klappt es nicht, richtest du das Gerät mit seiner IP-Adresse von Hand ein.
+
+</details>
+
+<details>
+<summary><b>„Das Gerät ist nicht erreichbar“</b></summary>
+
+Die Adresse ist falsch, oder der Lesekopf ist gerade nicht im WLAN. Rufe die
+Adresse im Browser auf: Erscheint die Web-Oberfläche, stimmt sie. Damit sich
+die Adresse nicht ändert, kannst du im Router eine feste IP für den Lesekopf
+vergeben.
+
+</details>
+
+<details>
+<summary><b>„Das Passwort ist falsch“ oder „Zu viele Fehlversuche“</b></summary>
+
+Gemeint ist das Passwort der Web-Oberfläche des Lesekopfs, nicht das deines
+Home Assistant. Nach 5 falschen Versuchen nimmt der Lesekopf eine Minute lang
+keine Anmeldung an. Danach erneut versuchen.
+
+</details>
+
+<details>
+<summary><b>„Gerät erst einrichten“</b></summary>
+
+Der Lesekopf ist noch im Auslieferungszustand und hat kein Geräte-Passwort.
+Richte ihn zuerst über seine Web-Oberfläche ein, danach erneut hinzufügen.
+
+</details>
+
+<details>
+<summary><b>„Firmware zu alt“ oder Reparaturhinweis „Firmware aktualisieren“</b></summary>
+
+Die Firmware ist älter als 0.8.0. Aktualisiere sie über die Web-Oberfläche des
+Lesekopfs. Bei einem schon eingerichteten Gerät kommen die Werte weiter an, der
+Hinweis verschwindet nach dem Update von selbst.
+
+</details>
+
+<details>
+<summary><b>Reparaturhinweis „Integration aktualisieren“</b></summary>
+
+Die Firmware spricht eine neuere Version der Schnittstelle, als diese
+Integration kennt. Aktualisiere HausMeter im Marketplace und starte Home
+Assistant neu.
+
+</details>
+
+<details>
+<summary><b>„Erneut authentifizieren“</b></summary>
+
+Der Lese-Schlüssel wurde in der Web-Oberfläche des Lesekopfs geändert oder
+gelöscht, oder ein anderes System hat ihn ersetzt. Klicke auf **Erneut
+authentifizieren** und gib das Geräte-Passwort ein.
+
+</details>
+
+<details>
+<summary><b>Sensoren sind nicht verfügbar</b></summary>
+
+Der Lesekopf erreicht Home Assistant, empfängt aber keine Daten vom Zähler.
+Sieh in der Web-Oberfläche des Lesekopfs unter Diagnose nach, ob Telegramme
+ankommen. Häufige Ursachen: Der Lesekopf sitzt schief auf der optischen
+Schnittstelle, oder beim Stromzähler ist die erweiterte Datenausgabe (PIN des
+Netzbetreibers) aus.
+
+</details>
+
+### Fehler melden
+
+Lege ein [Issue](https://github.com/ChristiansTech-blog/ha-hausmeter/issues)
+an und hänge die **Diagnosedaten** an: *Geräte & Dienste → HausMeter → ⋮ →
+Diagnose herunterladen*. Sie enthalten keinen Lese-Schlüssel. Hilfreich ist
+außerdem das Debug-Protokoll: *HausMeter → ⋮ → Debug-Protokollierung
+aktivieren*, Fehler auslösen, wieder ausschalten, die Datei wird dann
+heruntergeladen.
 
 ## Entfernen
 
-*Einstellungen → Geräte & Dienste → HausMeter → ⋮ → Löschen*, danach im
-Marketplace deinstallieren. Der Lese-Schlüssel bleibt auf dem Gerät stehen und
-lässt sich in dessen Web-Oberfläche löschen.
+Die Integration wird wie jede andere entfernt:
 
-## Entwicklung
+1. *Einstellungen → Geräte & Dienste → HausMeter → ⋮ → Löschen*.
+2. Im Marketplace HausMeter deinstallieren, wenn du keinen Lesekopf mehr
+   nutzt.
+3. Der Lese-Schlüssel bleibt auf dem Gerät gespeichert. Du kannst ihn in der
+   Web-Oberfläche des Lesekopfs löschen.
 
-```bash
-uv venv --python 3.14 .venv
-uv pip install --python .venv/bin/python -r requirements_test.txt
-.venv/bin/pytest -q
-.venv/bin/ruff check . && .venv/bin/ruff format --check .
-```
+## Mitmachen
 
-Die Tests laufen gegen eine Gerätesimulation (`tests/simulator.py`), die die
-lokale REST-API des Lesekopfs nachbildet.
+Fehlerberichte, Ideen und Pull Requests sind willkommen, siehe
+[CONTRIBUTING.md](CONTRIBUTING.md). Sicherheitslücken bitte nicht als Issue
+melden, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
 
 ## Lizenz
 

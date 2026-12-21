@@ -1,0 +1,17 @@
+name: Idee oder Wunsch
+description: Eine neue Funktion oder Verbesserung vorschlagen.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    attributes:
+      label: Was möchtest du erreichen?
+      description: Beschreibe den Anwendungsfall, nicht nur die Lösung.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Wie könnte es aussehen?
+  - type: input
+    attributes:
+      label: Lesekopf und Zähler
+      placeholder: z. B. Lesekopf Wärme, Firmware 0.8.0, Zähler …
