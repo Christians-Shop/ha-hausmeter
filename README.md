@@ -6,7 +6,7 @@
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Christians-Shop&repository=ha-hausmeter&category=integration)
 
 Die Integration **HausMeter** bringt die WiFi-IR-Leseköpfe von
-**Christians Technikshop** für Strom- und
+[Christians Technikshop](https://www.christians-shop.de) für Strom- und
 Wärmezähler in Home Assistant. Der Lesekopf sitzt auf der optischen
 Schnittstelle des Zählers und stellt Zählerstände und aktuelle Werte im
 Heimnetz bereit. Home Assistant findet ihn von selbst, zum Verbinden genügt das
