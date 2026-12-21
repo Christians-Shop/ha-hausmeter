@@ -1,0 +1,7 @@
+# Testumgebung. Die Version von pytest-homeassistant-custom-component legt
+# die Home-Assistant-Version fest, gegen die getestet wird (hier 2026.10.4).
+pytest-homeassistant-custom-component==0.13.375
+# Von HA 2026.10.4 erwartete Version; das Testpaket zieht sonst eine neuere,
+# die nicht zu seinen eigenen Fixtures passt.
+habluetooth==7.1.2
+ruff==0.14.0

@@ -1,0 +1,12 @@
+{"v":2,"ts":1786307000,
+ "channels":[{"key":"ch0","name":"Heizung"}],
+ "datapoints":[
+  {"key":"ch0.heat_energy","name":"Wärmemenge","channel":"ch0","obis":"0C-06","role":"heat_energy","u":30},
+  {"key":"ch0.heat_power","name":"Wärmeleistung","channel":"ch0","obis":"0C-2B","role":"heat_power","u":27},
+  {"key":"ch0.volume","name":"Volumen","channel":"ch0","obis":"0C-13","role":"volume","unit":"l"},
+  {"key":"ch0.volume_flow","name":"Durchfluss","channel":"ch0","obis":"0C-3B","role":"volume_flow","unit":"l/h"},
+  {"key":"ch0.temperature_flow","name":"Vorlauftemperatur","channel":"ch0","obis":"0C-5A","role":"temperature_flow","u":9},
+  {"key":"ch0.temperature_return","name":"Rücklauftemperatur","channel":"ch0","obis":"0C-5E","role":"temperature_return","u":9},
+  {"key":"ch0.temperature_difference","name":"Temperaturdifferenz","channel":"ch0","obis":"0C-62","role":"temperature_difference","u":52},
+  {"key":"ch0.manufacturer","name":"Hersteller","channel":"ch0","obis":"manufacturer","type":"string","value":"LUG"}
+ ]}

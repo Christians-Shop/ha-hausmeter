@@ -1,0 +1,16 @@
+{
+  "domain": "hausmeter",
+  "name": "HausMeter",
+  "categories": ["energy.meters_monitoring"],
+  "codeowners": ["@ChristiansTech-blog"],
+  "config_flow": true,
+  "connectivity": ["network"],
+  "dependencies": [],
+  "documentation": "https://github.com/ChristiansTech-blog/ha-hausmeter",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/ChristiansTech-blog/ha-hausmeter/issues",
+  "requirements": [],
+  "version": "0.1.0",
+  "zeroconf": ["_hausmeter._tcp.local."]
+}

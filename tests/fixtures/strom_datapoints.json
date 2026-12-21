@@ -1,0 +1,14 @@
+{"v":2,"ts":1786307000,
+ "channels":[{"key":"ch0","name":"Hausanschluss"}],
+ "datapoints":[
+  {"key":"ch0.1-0:1.8.0","name":"Bezug gesamt","channel":"ch0","obis":"1-0:1.8.0","role":"energy_import_total","u":30},
+  {"key":"ch0.1-0:2.8.0","name":"Einspeisung gesamt","channel":"ch0","obis":"1-0:2.8.0","role":"energy_export_total","u":30},
+  {"key":"ch0.1-0:16.7.0","name":"Wirkleistung gesamt","channel":"ch0","obis":"1-0:16.7.0","role":"power_total","u":27},
+  {"key":"ch0.1-0:36.7.0","name":"Wirkleistung L1","channel":"ch0","obis":"1-0:36.7.0","role":"power_l1","u":27},
+  {"key":"ch0.1-0:32.7.0","name":"Spannung L1","channel":"ch0","obis":"1-0:32.7.0","role":"voltage_l1","u":35},
+  {"key":"ch0.1-0:31.7.0","name":"Strom L1","channel":"ch0","obis":"1-0:31.7.0","role":"current_l1","u":33},
+  {"key":"ch0.1-0:14.7.0","name":"Netzfrequenz","channel":"ch0","obis":"1-0:14.7.0","role":"frequency","u":44},
+  {"key":"ch0.1-0:96.90.2","name":"1-0:96.90.2","channel":"ch0","obis":"1-0:96.90.2","u":255},
+  {"key":"ch0.1-0:0.0.9","name":"Geräte-ID","channel":"ch0","obis":"1-0:0.0.9","type":"string","value":"1 HAG 10 00 06 43 f0"},
+  {"key":"ch0.129-129:199.130.5","name":"Öffentlicher Schlüssel","channel":"ch0","obis":"129-129:199.130.5","type":"string","value":"abcdef"}
+ ]}

@@ -1,0 +1,196 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Set up HausMeter",
+        "description": "How should Home Assistant reach the device?",
+        "menu_options": {
+          "local": "Locally on the home network",
+          "cloud": "Via the HausMeter account"
+        }
+      },
+      "local": {
+        "title": "HausMeter on the home network",
+        "description": "Enter the IP address or host name of the device. Home Assistant normally finds HausMeter devices by itself; you only need this if that does not work.",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "IP address of the device, e.g. 192.168.1.50"
+        }
+      },
+      "device_not_set_up": {
+        "title": "Set up the device first",
+        "description": "{name} has no device password yet. Open http://{host} in a browser, set up the device and choose a password. Then select Submit here."
+      },
+      "credentials": {
+        "title": "Connect {name}",
+        "description": "Enter the device password of {name} ({host}). Home Assistant uses it to create its own read key and stores only that key, not the password.",
+        "data": {
+          "password": "Device password"
+        },
+        "data_description": {
+          "password": "The password you use to log in to the device's web interface."
+        }
+      },
+      "replace_key": {
+        "title": "Replace read key?",
+        "description": "{name} already has a read key, for example for a script. A device has only one read key: if Home Assistant replaces it, that script can no longer read.",
+        "menu_options": {
+          "replace_key_confirm": "Replace and continue",
+          "replace_key_cancel": "Cancel, keep the key"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect {name}",
+        "description": "{name} rejects Home Assistant's read key – it was probably changed in the web interface. Enter the device password to create a new one.",
+        "data": {
+          "password": "Device password"
+        },
+        "data_description": {
+          "password": "The password you use to log in to the device's web interface."
+        }
+      },
+      "reconfigure": {
+        "title": "Change address",
+        "description": "New address of the device.",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "IP address of the device, e.g. 192.168.1.50"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The device cannot be reached. Is the address correct and the device powered on?",
+      "not_hausmeter": "No HausMeter device answers at this address.",
+      "device_not_set_up": "The device has no device password yet. Please set up the device in its web interface first.",
+      "invalid_password": "The password is wrong.",
+      "too_many_attempts": "Too many failed attempts. The device refuses logins for one minute; please try again afterwards.",
+      "unknown": "Unexpected error, see the log for details."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "already_in_progress": "This device is already being set up.",
+      "invalid_discovery_info": "The discovered device reports no serial number or device type.",
+      "unsupported_api": "The device firmware uses a newer interface. Please update the integration.",
+      "firmware_too_old": "The device firmware does not support setup from Home Assistant yet. Please update the device in its web interface.",
+      "device_not_set_up": "The device has no device password yet. Please set up the device in its web interface first.",
+      "read_key_kept": "Cancelled. The existing read key was left unchanged.",
+      "read_key_failed": "The read key was created, but the device does not accept it. Please try again.",
+      "reauth_successful": "Reconnected.",
+      "reconfigure_successful": "Address changed.",
+      "wrong_device": "A different device answers at the new address."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "energy_import_total": {
+        "name": "Energy import"
+      },
+      "energy_import_t1": {
+        "name": "Energy import tariff 1"
+      },
+      "energy_import_t2": {
+        "name": "Energy import tariff 2"
+      },
+      "energy_export_total": {
+        "name": "Energy export"
+      },
+      "energy_export_t1": {
+        "name": "Energy export tariff 1"
+      },
+      "energy_export_t2": {
+        "name": "Energy export tariff 2"
+      },
+      "energy_reactive_import": {
+        "name": "Reactive energy import"
+      },
+      "energy_reactive_export": {
+        "name": "Reactive energy export"
+      },
+      "power_total": {
+        "name": "Active power"
+      },
+      "power_l1": {
+        "name": "Active power L1"
+      },
+      "power_l2": {
+        "name": "Active power L2"
+      },
+      "power_l3": {
+        "name": "Active power L3"
+      },
+      "reactive_power_l1": {
+        "name": "Reactive power L1"
+      },
+      "reactive_power_l2": {
+        "name": "Reactive power L2"
+      },
+      "reactive_power_l3": {
+        "name": "Reactive power L3"
+      },
+      "voltage_l1": {
+        "name": "Voltage L1"
+      },
+      "voltage_l2": {
+        "name": "Voltage L2"
+      },
+      "voltage_l3": {
+        "name": "Voltage L3"
+      },
+      "current_l1": {
+        "name": "Current L1"
+      },
+      "current_l2": {
+        "name": "Current L2"
+      },
+      "current_l3": {
+        "name": "Current L3"
+      },
+      "frequency": {
+        "name": "Grid frequency"
+      },
+      "power_factor": {
+        "name": "Power factor"
+      },
+      "phase_angle": {
+        "name": "Phase angle"
+      },
+      "heat_energy": {
+        "name": "Heat energy"
+      },
+      "heat_power": {
+        "name": "Heat power"
+      },
+      "volume": {
+        "name": "Volume"
+      },
+      "volume_flow": {
+        "name": "Flow rate"
+      },
+      "temperature_flow": {
+        "name": "Flow temperature"
+      },
+      "temperature_return": {
+        "name": "Return temperature"
+      },
+      "temperature_difference": {
+        "name": "Temperature difference"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_read_key": {
+      "message": "The device rejects the read key."
+    },
+    "too_many_attempts": {
+      "message": "The device temporarily blocks access after too many failed attempts."
+    },
+    "cannot_connect": {
+      "message": "Device not reachable: {error}"
+    }
+  }
+}

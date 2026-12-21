@@ -1,0 +1,196 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "HausMeter einrichten",
+        "description": "Wie soll Home Assistant das Gerät erreichen?",
+        "menu_options": {
+          "local": "Lokal im Heimnetz",
+          "cloud": "Über das HausMeter-Konto"
+        }
+      },
+      "local": {
+        "title": "HausMeter im Heimnetz",
+        "description": "Gib die IP-Adresse oder den Namen des Geräts ein. Normalerweise findet Home Assistant HausMeter-Geräte von selbst; diesen Weg brauchst du nur, wenn das nicht klappt.",
+        "data": {
+          "host": "Adresse"
+        },
+        "data_description": {
+          "host": "IP-Adresse des Geräts, z. B. 192.168.1.50"
+        }
+      },
+      "device_not_set_up": {
+        "title": "Gerät erst einrichten",
+        "description": "{name} hat noch kein Geräte-Passwort. Öffne http://{host} im Browser, richte das Gerät ein und vergib ein Passwort. Danach hier auf „Absenden“ klicken."
+      },
+      "credentials": {
+        "title": "{name} verbinden",
+        "description": "Gib das Geräte-Passwort von {name} ({host}) ein. Home Assistant legt damit einen eigenen Lese-Schlüssel an und speichert nur diesen, nicht das Passwort.",
+        "data": {
+          "password": "Geräte-Passwort"
+        },
+        "data_description": {
+          "password": "Das Passwort, mit dem du dich an der Web-Oberfläche des Geräts anmeldest."
+        }
+      },
+      "replace_key": {
+        "title": "Lese-Schlüssel ersetzen?",
+        "description": "Auf {name} ist schon ein Lese-Schlüssel eingerichtet, zum Beispiel für ein Skript. Ein Gerät hat nur einen Lese-Schlüssel: Ersetzt Home Assistant ihn, kann das Skript nicht mehr lesen.",
+        "menu_options": {
+          "replace_key_confirm": "Ersetzen und fortfahren",
+          "replace_key_cancel": "Abbrechen, Schlüssel behalten"
+        }
+      },
+      "reauth_confirm": {
+        "title": "{name} neu verbinden",
+        "description": "{name} lehnt den Lese-Schlüssel von Home Assistant ab – er wurde vermutlich in der Web-Oberfläche geändert. Gib das Geräte-Passwort ein, um einen neuen anzulegen.",
+        "data": {
+          "password": "Geräte-Passwort"
+        },
+        "data_description": {
+          "password": "Das Passwort, mit dem du dich an der Web-Oberfläche des Geräts anmeldest."
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse ändern",
+        "description": "Neue Adresse des Geräts.",
+        "data": {
+          "host": "Adresse"
+        },
+        "data_description": {
+          "host": "IP-Adresse des Geräts, z. B. 192.168.1.50"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Das Gerät ist nicht erreichbar. Ist die Adresse richtig und das Gerät eingeschaltet?",
+      "not_hausmeter": "Unter dieser Adresse antwortet kein HausMeter-Gerät.",
+      "device_not_set_up": "Das Gerät hat noch kein Geräte-Passwort. Bitte erst das Gerät über seine Web-Oberfläche einrichten.",
+      "invalid_password": "Das Passwort ist falsch.",
+      "too_many_attempts": "Zu viele Fehlversuche. Das Gerät nimmt für eine Minute keine Anmeldung an; bitte danach erneut versuchen.",
+      "unknown": "Unerwarteter Fehler, Einzelheiten im Protokoll."
+    },
+    "abort": {
+      "already_configured": "Dieses Gerät ist bereits eingerichtet.",
+      "already_in_progress": "Dieses Gerät wird gerade eingerichtet.",
+      "invalid_discovery_info": "Das entdeckte Gerät meldet keine Seriennummer oder keinen Gerätetyp.",
+      "unsupported_api": "Die Firmware des Geräts spricht eine neuere Schnittstelle. Bitte die Integration aktualisieren.",
+      "firmware_too_old": "Die Firmware des Geräts unterstützt die Einrichtung über Home Assistant noch nicht. Bitte das Gerät über seine Web-Oberfläche aktualisieren.",
+      "device_not_set_up": "Das Gerät hat noch kein Geräte-Passwort. Bitte erst das Gerät über seine Web-Oberfläche einrichten.",
+      "read_key_kept": "Abgebrochen. Der vorhandene Lese-Schlüssel bleibt unverändert.",
+      "read_key_failed": "Der Lese-Schlüssel wurde angelegt, aber das Gerät nimmt ihn nicht an. Bitte erneut versuchen.",
+      "reauth_successful": "Neu verbunden.",
+      "reconfigure_successful": "Adresse geändert.",
+      "wrong_device": "Unter der neuen Adresse antwortet ein anderes Gerät."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "energy_import_total": {
+        "name": "Bezug gesamt"
+      },
+      "energy_import_t1": {
+        "name": "Bezug Tarif 1"
+      },
+      "energy_import_t2": {
+        "name": "Bezug Tarif 2"
+      },
+      "energy_export_total": {
+        "name": "Einspeisung gesamt"
+      },
+      "energy_export_t1": {
+        "name": "Einspeisung Tarif 1"
+      },
+      "energy_export_t2": {
+        "name": "Einspeisung Tarif 2"
+      },
+      "energy_reactive_import": {
+        "name": "Blindenergie Bezug"
+      },
+      "energy_reactive_export": {
+        "name": "Blindenergie Einspeisung"
+      },
+      "power_total": {
+        "name": "Wirkleistung"
+      },
+      "power_l1": {
+        "name": "Wirkleistung L1"
+      },
+      "power_l2": {
+        "name": "Wirkleistung L2"
+      },
+      "power_l3": {
+        "name": "Wirkleistung L3"
+      },
+      "reactive_power_l1": {
+        "name": "Blindleistung L1"
+      },
+      "reactive_power_l2": {
+        "name": "Blindleistung L2"
+      },
+      "reactive_power_l3": {
+        "name": "Blindleistung L3"
+      },
+      "voltage_l1": {
+        "name": "Spannung L1"
+      },
+      "voltage_l2": {
+        "name": "Spannung L2"
+      },
+      "voltage_l3": {
+        "name": "Spannung L3"
+      },
+      "current_l1": {
+        "name": "Strom L1"
+      },
+      "current_l2": {
+        "name": "Strom L2"
+      },
+      "current_l3": {
+        "name": "Strom L3"
+      },
+      "frequency": {
+        "name": "Netzfrequenz"
+      },
+      "power_factor": {
+        "name": "Leistungsfaktor"
+      },
+      "phase_angle": {
+        "name": "Phasenwinkel"
+      },
+      "heat_energy": {
+        "name": "Wärmemenge"
+      },
+      "heat_power": {
+        "name": "Wärmeleistung"
+      },
+      "volume": {
+        "name": "Volumen"
+      },
+      "volume_flow": {
+        "name": "Durchfluss"
+      },
+      "temperature_flow": {
+        "name": "Vorlauftemperatur"
+      },
+      "temperature_return": {
+        "name": "Rücklauftemperatur"
+      },
+      "temperature_difference": {
+        "name": "Temperaturdifferenz"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_read_key": {
+      "message": "Das Gerät lehnt den Lese-Schlüssel ab."
+    },
+    "too_many_attempts": {
+      "message": "Das Gerät sperrt nach zu vielen Fehlversuchen kurzzeitig den Zugang."
+    },
+    "cannot_connect": {
+      "message": "Gerät nicht erreichbar: {error}"
+    }
+  }
+}

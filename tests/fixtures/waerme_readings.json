@@ -1,0 +1,7 @@
+[{"datapointKey":"ch0.heat_energy","value":15234000},
+ {"datapointKey":"ch0.heat_power","value":4200},
+ {"datapointKey":"ch0.volume","value":812345},
+ {"datapointKey":"ch0.volume_flow","value":310},
+ {"datapointKey":"ch0.temperature_flow","value":55.3},
+ {"datapointKey":"ch0.temperature_return","value":41.1},
+ {"datapointKey":"ch0.temperature_difference","value":14.2}]
