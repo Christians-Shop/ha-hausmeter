@@ -4,7 +4,7 @@
 
 Bitte melde Sicherheitslücken **nicht** als öffentliches Issue, sondern
 vertraulich über
-[„Report a vulnerability“](https://github.com/ChristiansTech-blog/ha-hausmeter/security/advisories/new)
+[„Report a vulnerability“](https://github.com/Christians-Shop/ha-hausmeter/security/advisories/new)
 in diesem Repository. Beschreibe, was betroffen ist und wie es sich nachstellen
 lässt. Du bekommst innerhalb von sieben Tagen eine Rückmeldung.
 

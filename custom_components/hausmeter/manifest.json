@@ -6,10 +6,10 @@
   "config_flow": true,
   "connectivity": ["network"],
   "dependencies": [],
-  "documentation": "https://github.com/ChristiansTech-blog/ha-hausmeter",
+  "documentation": "https://github.com/Christians-Shop/ha-hausmeter",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/ChristiansTech-blog/ha-hausmeter/issues",
+  "issue_tracker": "https://github.com/Christians-Shop/ha-hausmeter/issues",
   "requirements": [],
   "version": "0.1.0",
   "zeroconf": ["_hausmeter._tcp.local."]

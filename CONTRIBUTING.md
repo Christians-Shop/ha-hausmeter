@@ -6,7 +6,7 @@ sind willkommen.
 ## Fehler und Ideen
 
 Nutze die Vorlagen unter
-[Issues](https://github.com/ChristiansTech-blog/ha-hausmeter/issues/new/choose).
+[Issues](https://github.com/Christians-Shop/ha-hausmeter/issues/new/choose).
 Bei Fehlern helfen die Diagnosedaten und das Debug-Protokoll (siehe README,
 „Fehler melden“).
 

@@ -1,9 +1,9 @@
 # HausMeter für Home Assistant
 
-[![Validate](https://img.shields.io/github/actions/workflow/status/ChristiansTech-blog/ha-hausmeter/validate.yml?branch=main&label=Validate&logo=github)](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/validate.yml)
-[![Tests](https://img.shields.io/github/actions/workflow/status/ChristiansTech-blog/ha-hausmeter/tests.yml?branch=main&label=Tests&logo=github)](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/tests.yml)
-[![release](https://img.shields.io/github/v/release/ChristiansTech-blog/ha-hausmeter?display_name=tag&sort=semver)](https://github.com/ChristiansTech-blog/ha-hausmeter/releases)
-[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
+[![Validate](https://img.shields.io/github/actions/workflow/status/Christians-Shop/ha-hausmeter/validate.yml?branch=main&label=Validate&logo=github)](https://github.com/Christians-Shop/ha-hausmeter/actions/workflows/validate.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Christians-Shop/ha-hausmeter/tests.yml?branch=main&label=Tests&logo=github)](https://github.com/Christians-Shop/ha-hausmeter/actions/workflows/tests.yml)
+[![release](https://img.shields.io/github/v/release/Christians-Shop/ha-hausmeter?display_name=tag&sort=semver)](https://github.com/Christians-Shop/ha-hausmeter/releases)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Christians-Shop&repository=ha-hausmeter&category=integration)
 
 Die Integration **HausMeter** bringt die WiFi-IR-Leseköpfe von
 **Christians Technikshop** für Strom- und
@@ -70,13 +70,13 @@ Einmalig über den Home-Assistant-Marketplace: *Einstellungen → Marketplace*,
 Solange HausMeter noch nicht im Katalog steht, bindet dieser Knopf das
 Repository in deinen Marketplace ein:
 
-[![HausMeter im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
+[![HausMeter im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Christians-Shop&repository=ha-hausmeter&category=integration)
 
 <details>
 <summary>Ohne Marketplace installieren</summary>
 
 Den Ordner `custom_components/hausmeter` aus dem
-[neuesten Release](https://github.com/ChristiansTech-blog/ha-hausmeter/releases)
+[neuesten Release](https://github.com/Christians-Shop/ha-hausmeter/releases)
 nach `config/custom_components/hausmeter` kopieren und Home Assistant neu
 starten. Updates musst du dann selbst einspielen.
 
@@ -362,7 +362,7 @@ Netzbetreibers) aus.
 
 ### Fehler melden
 
-Lege ein [Issue](https://github.com/ChristiansTech-blog/ha-hausmeter/issues)
+Lege ein [Issue](https://github.com/Christians-Shop/ha-hausmeter/issues)
 an und hänge die **Diagnosedaten** an: *Geräte & Dienste → HausMeter → ⋮ →
 Diagnose herunterladen*. Sie enthalten keinen Lese-Schlüssel. Hilfreich ist
 außerdem das Debug-Protokoll: *HausMeter → ⋮ → Debug-Protokollierung
