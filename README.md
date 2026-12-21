@@ -15,12 +15,7 @@ Geräte-Passwort. Es braucht kein MQTT, keinen Broker und keine Cloud.
 HausMeter ist eine Marke von Christians Technikshop.
 
 > [!NOTE]
-> **Stand: Entwicklung (0.1.0).** Die Leseköpfe mit HausMeter-Firmware kommen
-> in Kürze in den Handel. An echten Leseköpfen geprüft: Entdeckung,
-> Einrichtung, eigene Lese-Schlüssel (Anlegen, erneute Anmeldung, Widerrufen
-> beim Entfernen), Diagnose und die Sensoren von Wärmezählern (drei Zähler
-> über M-Bus, einer davon am Zusatzmodul). Die Sensoren für **Stromzähler**
-> sind bisher nur gegen eine Gerätesimulation getestet.
+> Die Leseköpfe mit HausMeter-Firmware kommen in Kürze in den Handel.
 
 ## Anwendungsfälle
 
