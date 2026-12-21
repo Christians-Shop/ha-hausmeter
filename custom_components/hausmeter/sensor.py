@@ -38,12 +38,11 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import Datapoint
-from .const import DOMAIN
+from .const import DOMAIN, MAIN_CHANNEL
 from .coordinator import HausMeterConfigEntry, HausMeterCoordinator
 
 PARALLEL_UPDATES = 0
 
-MAIN_CHANNEL = "ch0"
 # Der öffentliche Schlüssel des Zählers ist keine sinnvolle Anzeige.
 HIDDEN_OBIS = frozenset({"129-129:199.130.5"})
 
@@ -270,7 +269,7 @@ async def async_setup_entry(
 ) -> None:
     """Sensoren anlegen und neue Datenpunkte nachreichen."""
     coordinator = entry.runtime_data
-    known: set[str] = set()
+    known = coordinator.known_datapoints
 
     @callback
     def _add_new() -> None:
@@ -281,7 +280,7 @@ async def async_setup_entry(
             for key, dp in coordinator.data.catalog.datapoints.items()
             if key not in known and dp.obis not in HIDDEN_OBIS
         ]
-        known.update(entity.datapoint.key for entity in new)
+        known.update((entity.datapoint.key, entity.datapoint.channel) for entity in new)
         if new:
             async_add_entities(new)
 

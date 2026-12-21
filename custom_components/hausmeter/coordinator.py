@@ -68,8 +68,27 @@ class HausMeterCoordinator(DataUpdateCoordinator[HausMeterData]):
         self.client = client
         # Geräteregister-ID des Lesekopfs; Eltern der Kindgeräte je Kanal.
         self.device_id: str | None = None
+        # Datapoints, für die schon eine Entität angelegt ist: Schlüssel → Kanal.
+        self.known_datapoints: dict[str, str | None] = {}
         self._catalog: Catalog | None = None
         self._catalog_loaded_at = dt_util.utcnow()
+
+    def channel_in_catalog(self, channel: str) -> bool:
+        """Steht der Kanal im zuletzt geladenen Katalog?"""
+        if self._catalog is None:
+            return False
+        return channel in self._catalog.channels or any(
+            dp.channel == channel for dp in self._catalog.datapoints.values()
+        )
+
+    def forget_channel(self, channel: str) -> None:
+        """Entitäten eines entfernten Kanals vergessen.
+
+        Taucht der Kanal später wieder auf, legt die Sensor-Plattform seine
+        Entitäten neu an.
+        """
+        for key in [k for k, ch in self.known_datapoints.items() if ch == channel]:
+            del self.known_datapoints[key]
 
     @property
     def is_heat_meter(self) -> bool:

@@ -192,5 +192,15 @@
     "cannot_connect": {
       "message": "Gerät nicht erreichbar: {error}"
     }
+  },
+  "issues": {
+    "firmware_too_old": {
+      "title": "{name}: Firmware aktualisieren",
+      "description": "{name} meldet seinen Gerätetyp und seine Seriennummer nicht mehr. Wahrscheinlich läuft dort eine ältere Firmware. Die Werte kommen weiter an, aber Home Assistant findet das Gerät nach einem Wechsel der IP-Adresse nicht mehr von selbst.\n\nÖffne {url} im Browser und aktualisiere die Firmware. Der Hinweis verschwindet beim nächsten Start der Integration."
+    },
+    "unsupported_api": {
+      "title": "{name}: Integration aktualisieren",
+      "description": "Die Firmware von {name} spricht eine neuere Version der Schnittstelle (Version {api}), die diese Version der Integration nicht kennt. Aktualisiere die Integration HausMeter, z. B. über den Marketplace, und starte Home Assistant neu."
+    }
   }
 }

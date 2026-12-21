@@ -19,10 +19,13 @@ from typing import Any
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
     SOURCE_RECONFIGURE,
+    ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
 )
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     TextSelector,
@@ -51,8 +54,10 @@ from .const import (
     CONF_SERIAL,
     DEFAULT_PORT,
     DOMAIN,
+    ISSUE_UNSUPPORTED_API,
     SUPPORTED_API,
     device_unique_id,
+    issue_id,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -73,6 +78,27 @@ def _host_schema(default: str | None = None) -> vol.Schema:
                 CONF_HOST, **({"default": default} if default else {})
             ): TextSelector()
         }
+    )
+
+
+def _update_api_issue(hass: HomeAssistant, entry: ConfigEntry, api: str) -> None:
+    """Reparaturhinweis, wenn ein eingerichtetes Gerät eine neuere API meldet.
+
+    Nach einem Firmware-Update kann das Gerät eine neue Hauptversion der
+    Schnittstelle sprechen; dann muss die Integration aktualisiert werden.
+    """
+    issue = issue_id(ISSUE_UNSUPPORTED_API, entry.entry_id)
+    if api == SUPPORTED_API:
+        ir.async_delete_issue(hass, DOMAIN, issue)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue,
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key=ISSUE_UNSUPPORTED_API,
+        translation_placeholders={"name": entry.title, "api": api},
     )
 
 
@@ -160,12 +186,17 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
         serial = props.get("serial")
         if not device_type or not serial:
             return self.async_abort(reason="invalid_discovery_info")
-        if props.get("api", SUPPORTED_API) != SUPPORTED_API:
-            return self.async_abort(reason="unsupported_api")
 
         self._host = discovery_info.host
         self._port = discovery_info.port or DEFAULT_PORT
         await self.async_set_unique_id(device_unique_id(device_type, serial))
+        api = props.get("api", SUPPORTED_API)
+        if entry := self.hass.config_entries.async_entry_for_domain_unique_id(
+            DOMAIN, self.unique_id
+        ):
+            _update_api_issue(self.hass, entry, api)
+        if api != SUPPORTED_API:
+            return self.async_abort(reason="unsupported_api")
         # Bekanntes Gerät mit neuer IP: Adresse nachführen, sonst nichts tun.
         self._abort_if_unique_id_configured(
             updates={CONF_HOST: self._host, CONF_PORT: self._port}

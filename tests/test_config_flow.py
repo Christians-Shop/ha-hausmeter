@@ -8,6 +8,7 @@ from homeassistant.config_entries import SOURCE_USER, SOURCE_ZEROCONF
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
 import pytest
 
 from custom_components.hausmeter.api import (
@@ -492,3 +493,24 @@ async def test_reconfigure_errors(hass: HomeAssistant, device: RunningDevice) ->
             result["flow_id"], {CONF_HOST: HOST}
         )
     assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_zeroconf_newer_api_on_known_device_raises_issue(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Eingerichtetes Gerät meldet neuere API: Reparaturhinweis, später wieder weg."""
+    entry = device.config_entry()
+    entry.add_to_hass(hass)
+    issues = ir.async_get(hass)
+    issue_key = f"unsupported_api_{entry.entry_id}"
+
+    result = await _zeroconf(hass, device, api="2")
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "unsupported_api"
+    issue = issues.async_get_issue(DOMAIN, issue_key)
+    assert issue is not None
+    assert issue.translation_placeholders == {"name": entry.title, "api": "2"}
+
+    result = await _zeroconf(hass, device)
+    assert result["reason"] == "already_configured"
+    assert issues.async_get_issue(DOMAIN, issue_key) is None

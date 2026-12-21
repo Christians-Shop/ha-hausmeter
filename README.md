@@ -53,7 +53,12 @@ einzurichten.
 | WiFi-IR-Lesekopf Strom | SML-Stromzähler (moderne Messeinrichtung) | alle 10 s |
 | WiFi-IR-Lesekopf Wärme | Wärmemengenzähler (M-Bus, IEC 62056-21) | alle 60 s; der Lesekopf liest den Zähler selbst in seinem eingestellten Takt aus |
 
-Ein zweiter Zähler am Zusatzmodul erscheint als eigenes (Kind-)Gerät.
+Ein zweiter Zähler am Zusatzmodul erscheint als eigenes (Kind-)Gerät. Wird
+das Zusatzmodul dauerhaft entfernt, lässt sich das Kindgerät unter
+*Geräte & Dienste → HausMeter → Gerät → ⋮ → Löschen* entfernen. Das geht
+erst, wenn der Lesekopf den Kanal nicht mehr meldet. Automatisch löscht die
+Integration nichts, denn nach einem Neustart des Lesekopfs fehlen die Kanäle
+kurz, bis die ersten Telegramme da sind.
 
 ## Sensoren
 
@@ -90,6 +95,12 @@ Zahlen als aktuell angezeigt.
   Passwörtern eine Minute lang.
 - **Sensoren nicht verfügbar:** In der Web-Oberfläche des Lesekopfs unter
   Diagnose nachsehen, ob er Telegramme vom Zähler empfängt.
+- **Reparaturhinweis „Firmware aktualisieren“:** Der Lesekopf meldet seinen
+  Gerätetyp und seine Seriennummer nicht mehr (ältere Firmware). Die Werte
+  kommen weiter an. Firmware über die Web-Oberfläche aktualisieren.
+- **Reparaturhinweis „Integration aktualisieren“:** Die Firmware spricht
+  eine neuere Version der Schnittstelle. Integration aktualisieren und Home
+  Assistant neu starten.
 - **Diagnosedaten:** *Geräte & Dienste → HausMeter → ⋮ → Diagnose
   herunterladen* (ohne Lese-Schlüssel).
 

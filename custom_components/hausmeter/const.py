@@ -31,6 +31,19 @@ CATALOG_REFRESH: Final = timedelta(minutes=5)
 ZEROCONF_TYPE: Final = "_hausmeter._tcp.local."
 SUPPORTED_API: Final = "1"
 
+# Kanal 0 ist der Zähler am Lesekopf selbst; weitere Kanäle (Zusatzmodul)
+# werden Kindgeräte mit der Kennung `<Geräte-Kennung>_<Kanal>`.
+MAIN_CHANNEL: Final = "ch0"
+
+# Reparaturhinweise je Konfigurationseintrag: `<Schlüssel>_<entry_id>`.
+ISSUE_FIRMWARE_TOO_OLD: Final = "firmware_too_old"
+ISSUE_UNSUPPORTED_API: Final = "unsupported_api"
+
+
+def issue_id(kind: str, entry_id: str) -> str:
+    """Kennung eines Reparaturhinweises für einen Eintrag."""
+    return f"{kind}_{entry_id}"
+
 
 def device_unique_id(device_type: str, serial: str) -> str:
     """Bilde die Geräte-Kennung `<deviceType>_<serialNumber>`.

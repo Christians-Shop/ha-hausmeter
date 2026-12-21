@@ -192,5 +192,15 @@
     "cannot_connect": {
       "message": "Device not reachable: {error}"
     }
+  },
+  "issues": {
+    "firmware_too_old": {
+      "title": "{name}: update the firmware",
+      "description": "{name} no longer reports its device type and serial number. It is probably running an older firmware. Values keep arriving, but Home Assistant will not find the device on its own if its IP address changes.\n\nOpen {url} in your browser and update the firmware. This notice disappears the next time the integration starts."
+    },
+    "unsupported_api": {
+      "title": "{name}: update the integration",
+      "description": "The firmware of {name} speaks a newer version of the interface (version {api}) that this version of the integration does not know. Update the HausMeter integration, e.g. via the marketplace, and restart Home Assistant."
+    }
   }
 }

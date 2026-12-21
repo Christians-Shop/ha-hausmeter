@@ -13,12 +13,19 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
+from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant_custom_component.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
+from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from custom_components.hausmeter import async_remove_config_entry_device
 from custom_components.hausmeter.api import NotAHausMeter
 from custom_components.hausmeter.const import (
     CATALOG_REFRESH,
@@ -28,6 +35,7 @@ from custom_components.hausmeter.const import (
 )
 
 from .conftest import RunningDevice
+from .simulator import load_fixture
 
 
 async def _setup(hass: HomeAssistant, device: RunningDevice):
@@ -338,3 +346,103 @@ async def test_identity_unreadable_at_setup(
     ):
         entry = await _setup(hass, device)
     assert entry.state is ConfigEntryState.LOADED
+
+
+# ----------------------------------------------------------------------
+# Veraltete Kindgeräte und Reparaturhinweise
+# ----------------------------------------------------------------------
+
+
+def _add_second_channel(device: RunningDevice) -> None:
+    device.sim.datapoints["channels"].append({"key": "ch1", "name": "Wärmepumpe"})
+    device.sim.datapoints["datapoints"].append(
+        {
+            "key": "ch1.1-0:1.8.0",
+            "name": "Bezug gesamt",
+            "channel": "ch1",
+            "obis": "1-0:1.8.0",
+            "role": "energy_import_total",
+            "u": 30,
+        }
+    )
+    device.sim.readings.append({"datapointKey": "ch1.1-0:1.8.0", "value": 1000})
+
+
+async def test_remove_stale_child_device(
+    hass: HomeAssistant, device: RunningDevice, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Ein Kindgerät lässt sich erst löschen, wenn sein Kanal verschwunden ist."""
+    assert await async_setup_component(hass, "config", {})
+    _add_second_channel(device)
+    entry = await _setup(hass, device)
+    registry = dr.async_get(hass)
+    main = registry.async_get_device_by_identifier(
+        (DOMAIN, device.unique_id), entry.entry_id
+    )
+    sub = registry.async_get_child_device_by_identifier(
+        (DOMAIN, f"{device.unique_id}_ch1"), entry.entry_id
+    )
+    client = await hass_ws_client(hass)
+
+    # Kanal noch im Katalog, Lesekopf selbst: abgelehnt.
+    for dev in (sub, main):
+        response = await client.remove_device(dev.id)
+        assert not response["success"]
+
+    # Zusatzmodul abgezogen, Katalog ohne ch1 → löschbar.
+    device.sim.datapoints = load_fixture("strom_datapoints.json")
+    device.sim.readings = load_fixture("strom_readings.json")
+    entry.runtime_data._catalog_loaded_at -= CATALOG_REFRESH
+    await _poll(hass, entry)
+    response = await client.remove_device(sub.id)
+    assert response["success"]
+    await hass.async_block_till_done()
+    assert registry.async_get(sub.id) is None
+    assert (
+        er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{device.unique_id}_ch1.1-0:1.8.0"
+        )
+        is None
+    )
+
+    # Kommt der Kanal zurück, entstehen Gerät und Entität neu.
+    _add_second_channel(device)
+    await _poll(hass, entry)
+    state = hass.states.get(_entity_id(hass, device, "ch1.1-0:1.8.0"))
+    assert float(state.state) == pytest.approx(1.0)
+
+
+async def test_remove_device_without_channel_identifier(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Ein Gerät ohne Kanal-Kennung (fremder Identifier) wird nicht gelöscht."""
+    entry = await _setup(hass, device)
+    fake = dr.DeviceEntry(config_entry_id=entry.entry_id, identifiers={("other", "x")})
+    assert not await async_remove_config_entry_device(hass, entry, fake)
+
+
+async def test_repair_firmware_too_old(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Meldet das Gerät keine Kennung mehr: Hinweis; mit Kennung: Hinweis weg."""
+    device.sim.identity_ids = False
+    entry = await _setup(hass, device)
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue(DOMAIN, f"firmware_too_old_{entry.entry_id}")
+    assert issue is not None
+    assert issue.translation_placeholders["url"] == "http://127.0.0.1"
+    # Werte kommen trotzdem.
+    assert hass.states.get(_entity_id(hass, device, "ch0.1-0:1.8.0")).state != (
+        STATE_UNAVAILABLE
+    )
+
+    device.sim.identity_ids = True
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, f"firmware_too_old_{entry.entry_id}") is None
+
+    device.sim.identity_ids = False
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    assert issues.async_get_issue(DOMAIN, f"firmware_too_old_{entry.entry_id}") is None

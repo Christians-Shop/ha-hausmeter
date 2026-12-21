@@ -6,7 +6,7 @@ import logging
 
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import HausMeterClient, HausMeterError
@@ -16,7 +16,11 @@ from .const import (
     CONF_SERIAL,
     DEFAULT_PORT,
     DOMAIN,
+    ISSUE_FIRMWARE_TOO_OLD,
+    ISSUE_UNSUPPORTED_API,
+    MAIN_CHANNEL,
     MANUFACTURER,
+    issue_id,
 )
 from .coordinator import HausMeterConfigEntry, HausMeterCoordinator
 
@@ -47,6 +51,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: HausMeterConfigEntry) ->
     else:
         model = identity.product
         sw_version = identity.firmware
+        _check_identity(
+            hass, entry, has_ids=bool(identity.device_type and identity.serial)
+        )
 
     assert entry.unique_id is not None
     device = dr.async_get(hass).async_get_or_create(
@@ -68,6 +75,65 @@ async def async_setup_entry(hass: HomeAssistant, entry: HausMeterConfigEntry) ->
     return True
 
 
+def _check_identity(
+    hass: HomeAssistant, entry: HausMeterConfigEntry, *, has_ids: bool
+) -> None:
+    """Reparaturhinweis, wenn das Gerät seine Kennung nicht mehr meldet.
+
+    Das passiert mit einer Firmware ohne Unterstützung für Home Assistant,
+    etwa nach dem Zurückspielen einer alten Version. Das Lesen läuft mit dem
+    Lese-Schlüssel weiter, aber das Gerät wird nicht mehr entdeckt (eine neue
+    IP-Adresse wird nicht nachgeführt), und beim Ändern der Adresse lässt sich
+    nicht prüfen, ob dort dasselbe Gerät antwortet.
+    """
+    issue = issue_id(ISSUE_FIRMWARE_TOO_OLD, entry.entry_id)
+    if has_ids:
+        ir.async_delete_issue(hass, DOMAIN, issue)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_FIRMWARE_TOO_OLD,
+        translation_placeholders={
+            "name": entry.title,
+            "url": f"http://{entry.data[CONF_HOST]}",
+        },
+    )
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: HausMeterConfigEntry) -> bool:
     """Gerät entladen."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: HausMeterConfigEntry) -> None:
+    """Reparaturhinweise des Eintrags entfernen."""
+    for kind in (ISSUE_FIRMWARE_TOO_OLD, ISSUE_UNSUPPORTED_API):
+        ir.async_delete_issue(hass, DOMAIN, issue_id(kind, entry.entry_id))
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: HausMeterConfigEntry, device: dr.DeviceEntry
+) -> bool:
+    """Ein Kindgerät darf gelöscht werden, wenn sein Kanal verschwunden ist.
+
+    Automatisch entfernt die Integration keine Geräte: Nach einem Neustart
+    des Lesekopfs ist der Katalog leer, bis Telegramme kommen, und ein
+    abgezogener zweiter Zähler kann zurückkehren. Der Lesekopf selbst und
+    Kanäle im aktuellen Katalog lassen sich nicht löschen.
+    """
+    coordinator = entry.runtime_data
+    prefix = f"{entry.unique_id}_"
+    for domain, identifier in device.identifiers:
+        if domain != DOMAIN or not identifier.startswith(prefix):
+            continue
+        channel = identifier.removeprefix(prefix)
+        if channel == MAIN_CHANNEL or coordinator.channel_in_catalog(channel):
+            return False
+        coordinator.forget_channel(channel)
+        return True
+    # Ohne Kanal-Kennung ist es der Lesekopf selbst.
+    return False
