@@ -1,5 +1,12 @@
 # HausMeter für Home Assistant
 
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-1aa84f.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
+[![Release](https://img.shields.io/github/v/release/ChristiansTech-blog/ha-hausmeter?display_name=tag&sort=semver)](https://github.com/ChristiansTech-blog/ha-hausmeter/releases)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-41BDF5.svg)](https://www.home-assistant.io/)
+[![Validate](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/validate.yml/badge.svg)](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/validate.yml)
+[![Tests](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/tests.yml/badge.svg)](https://github.com/ChristiansTech-blog/ha-hausmeter/actions/workflows/tests.yml)
+[![Lizenz](https://img.shields.io/github/license/ChristiansTech-blog/ha-hausmeter)](LICENSE)
+
 Liest die WiFi-IR-Leseköpfe von **Christians Technikshop** für Strom- und
 Wärmezähler direkt im Heimnetz aus – ohne MQTT, ohne Broker, ohne Kopieren und
 Einfügen. Home Assistant findet die Geräte von selbst; zum Verbinden genügt das
@@ -22,9 +29,10 @@ lässt sich die Firmware in der Web-Oberfläche des Lesekopfs.
 
 1. **Integration installieren** – einmalig über den Home-Assistant-Marketplace
    (Einstellungen → Marketplace → „HausMeter“ suchen → Installieren), danach
-   Home Assistant neu starten.
-   <!-- Bis zur Aufnahme in den Katalog: Repository über den Link
-   „Zum Marketplace hinzufügen“ (marketplace_repository) einbinden. -->
+   Home Assistant neu starten. Solange HausMeter noch nicht im Katalog steht,
+   bindet dieser Knopf das Repository in deinen Marketplace ein:
+
+   [![HausMeter im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristiansTech-blog&repository=ha-hausmeter&category=integration)
 2. **Gerät wird entdeckt** – unter *Einstellungen → Geräte & Dienste*
    erscheint „Entdeckt: HausMeter …“. Auf **Hinzufügen** klicken.
 3. **Geräte-Passwort eingeben** – das Passwort, mit dem du dich an der
@@ -35,7 +43,9 @@ lässt sich die Firmware in der Web-Oberfläche des Lesekopfs.
 
 Wird das Gerät nicht entdeckt (z. B. Home Assistant im Docker-Container ohne
 mDNS): *Einstellungen → Geräte & Dienste → Integration hinzufügen →
-HausMeter* und die IP-Adresse des Lesekopfs eintragen.
+HausMeter* und die IP-Adresse des Lesekopfs eintragen. Oder direkt:
+
+[![HausMeter hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hausmeter)
 
 ### Was beim Verbinden passiert
 
