@@ -7,6 +7,7 @@ vertraulich über
 [„Report a vulnerability“](https://github.com/Christians-Shop/ha-hausmeter/security/advisories/new)
 in diesem Repository. Beschreibe, was betroffen ist und wie es sich nachstellen
 lässt. Du bekommst innerhalb von sieben Tagen eine Rückmeldung.
+Alternativ per E-Mail an security@christians-shop.de.
 
 Betrifft die Lücke die Firmware des Lesekopfs und nicht diese Integration,
 melde sie trotzdem hier; wir geben sie weiter.

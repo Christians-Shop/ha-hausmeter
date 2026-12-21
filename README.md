@@ -15,7 +15,8 @@ Geräte-Passwort. Es braucht kein MQTT, keinen Broker und keine Cloud.
 HausMeter ist eine Marke von Christians Technikshop.
 
 > [!NOTE]
-> **Stand: Entwicklung (0.1.0).** An echten Leseköpfen geprüft: Entdeckung,
+> **Stand: Entwicklung (0.1.0).** Die Leseköpfe mit HausMeter-Firmware kommen
+> in Kürze in den Handel. An echten Leseköpfen geprüft: Entdeckung,
 > Einrichtung, Ersetzen des Lese-Schlüssels, erneute Anmeldung, Diagnose und
 > die Sensoren von Wärmezählern (drei Zähler über M-Bus, einer davon am
 > Zusatzmodul). Die Sensoren für **Stromzähler** sind bisher nur gegen eine
@@ -39,26 +40,52 @@ HausMeter ist eine Marke von Christians Technikshop.
 
 ## Unterstützte Geräte
 
-| Gerät | Zähler | Abfrage |
+| Artikel | Gerät | Zähler |
 |---|---|---|
-| WiFi-IR-Lesekopf Strom (z. B. CTS WiFi IR SMI V32) | Stromzähler mit SML-Schnittstelle (moderne Messeinrichtung) | alle 10 s |
-| WiFi-IR-Lesekopf Wärme | Wärmezähler über M-Bus oder IEC 62056-21 | alle 60 s |
-| Zusatzmodul für einen zweiten Zähler | wie oben | mit dem Lesekopf |
+| 800010 | WiFi IR SMI V32 | Stromzähler mit SML-Schnittstelle (moderne Messeinrichtung), hält mit Magnet |
+| 800011 | WiFi IR SMI V32 SMA | wie 800010, mit externer Antenne |
+| 800012 | WiFi IR WMZ V32 | Wärmezähler mit optischer Schnittstelle (M-Bus), hält mit Klebering |
+| 800013 | WiFi IR WMZ V32 SMA | wie 800012, mit externer Antenne |
+| 800006 | TTL IR SMI | Zusatzmodul für einen zweiten Stromzähler |
+| 800014 | TTL IR WMZ | Zusatzmodul für einen zweiten Wärmezähler |
 
-Home Assistant zeigt Modell und Gerätenamen so, wie der Lesekopf sie meldet.
+In Home Assistant heißen die Modelle „CTS WiFi IR SMI V32“ und „CTS WiFi IR
+WMZ V32“, so wie der Lesekopf sie meldet. Die Ausführungen mit externer
+Antenne melden dasselbe Modell.
+
+**Stromzähler:** Der Lesekopf erkennt Geschwindigkeit und Signallage der
+SML-Schnittstelle selbst und liest alle Werte, die der Zähler ausgibt, ohne
+Zählerprofil oder Skript.
+
+**Wärmezähler:** über M-Bus an der optischen Schnittstelle, die Firmware
+beherrscht auch IEC 62056-21. Nicht jeder Wärmezähler wird unterstützt,
+verschlüsselte Daten kann der Lesekopf nicht lesen. Bisher ist die
+Integration an Zählern von Itron (ITR) erprobt.
+
+**Zusatzmodul:** Es wird mit dem Verbindungskabel in die Buchse neben dem
+USB-C-Anschluss gesteckt und in der Web-Oberfläche unter *Einstellungen →
+Zusatzmodul (2. Zähler)* eingeschaltet. Der zweite Zähler erscheint in Home
+Assistant als eigenes Gerät.
 
 **Nicht unterstützt:**
 
-- Leseköpfe mit Firmware **vor 0.8.0**. Sie lassen sich nicht einrichten,
-  Home Assistant meldet dann „Firmware zu alt“.
-- Leseköpfe anderer Hersteller und ältere Leseköpfe ohne WLAN.
+- Leseköpfe mit **Tasmota-Firmware**, darunter die bisherige Ausführung des
+  WiFi IR SMI V32 (Artikel 800004 und 800005). Sie bindest du wie bisher über
+  MQTT ein.
+- Leseköpfe mit HausMeter-Firmware **vor 0.8.0**. Sie lassen sich nicht
+  einrichten, Home Assistant meldet dann „Firmware zu alt“.
+- Leseköpfe anderer Hersteller.
 
 ## Voraussetzungen
 
-1. Der Lesekopf ist über seine Web-Oberfläche eingerichtet: Er ist im WLAN
-   und hat ein Geräte-Passwort.
+1. Der Lesekopf ist eingerichtet, wie in seiner Kurzanleitung beschrieben:
+   mit der App HausMeter oder über seinen eigenen WLAN-Zugang und die
+   Einrichtungsseite. Er ist dann in deinem WLAN (nur 2,4 GHz) und hat ein
+   Geräte-Passwort.
 2. Die Firmware ist **0.8.0 oder neuer**. Die Version steht in der
-   Web-Oberfläche des Lesekopfs, dort lässt sie sich auch aktualisieren.
+   Web-Oberfläche des Lesekopfs unter *Firmware*, dort lässt sie sich auch
+   aktualisieren. Der Lesekopf sucht täglich nach Updates; automatisch
+   installiert werden sie nur, wenn du das einschaltest.
 3. Home Assistant und Lesekopf sind im selben Netz. Für die Entdeckung muss
    mDNS durchkommen. Wenn nicht, trägst du die IP-Adresse von Hand ein.
 4. Home Assistant **2026.10** oder neuer.
@@ -257,7 +284,10 @@ Home Assistant fragt den Lesekopf im Heimnetz ab (lokale Abfrage):
 
 - **Stromzähler:** alle **10 Sekunden** die aktuellen Werte.
 - **Wärmezähler:** alle **60 Sekunden**. Den Zähler selbst liest der Lesekopf
-  in dem Takt aus, der in seiner Web-Oberfläche eingestellt ist.
+  in dem Takt aus, der in seiner Web-Oberfläche unter *Auslesung* eingestellt
+  ist: von alle 15 Minuten bis täglich, ab Werk alle 12 Stunden. Jede
+  Auslesung kostet Batterie im Zähler, ein kurzer Takt ist deshalb nicht
+  immer sinnvoll.
 - **Katalog der Werte:** alle 5 Minuten. So erscheinen neue Werte, etwa nach
   Anschluss eines Zusatzmoduls, ohne Neueinrichtung.
 
@@ -271,8 +301,12 @@ verfügbar**. Alte Zahlen werden nie als aktuell angezeigt.
   Lese-Schlüssel, und löst keine Wärmezähler-Auslesung aus.
 - Kein MQTT. Wer MQTT nutzen will, stellt es in der Web-Oberfläche des
   Lesekopfs ein. Beides lässt sich parallel nutzen.
-- Ein Wärmezähler mit Abfragetakt „nur auf Anforderung“ wird 15 Minuten nach
-  einer Auslesung als nicht verfügbar angezeigt.
+- Ist die Auslesung des Wärmezählers auf „Aus – nur auf Knopfdruck“
+  gestellt, werden seine Sensoren 15 Minuten nach einer Auslesung nicht
+  verfügbar.
+- Der Lesekopf hält die Zählerwerte nur im Arbeitsspeicher. Nach einem
+  Stromausfall sind die Sensoren nicht verfügbar, bis der Zähler wieder
+  gelesen wurde (Strom: Sekunden, Wärme: nächste Auslesung).
 - Ein Gerät hat nur einen Lese-Schlüssel. Ein zweites Home Assistant oder ein
   eigenes Skript müssen sich diesen Schlüssel teilen.
 - Welche Werte ein Stromzähler liefert, legt der Zähler fest, nicht die
@@ -317,8 +351,9 @@ keine Anmeldung an. Danach erneut versuchen.
 <details>
 <summary><b>„Gerät erst einrichten“</b></summary>
 
-Der Lesekopf ist noch im Auslieferungszustand und hat kein Geräte-Passwort.
-Richte ihn zuerst über seine Web-Oberfläche ein, danach erneut hinzufügen.
+Der Lesekopf ist im Auslieferungszustand oder wurde zurückgesetzt und hat
+kein Geräte-Passwort. Richte ihn zuerst ein, wie in seiner Kurzanleitung
+beschrieben, danach erneut hinzufügen.
 
 </details>
 
@@ -353,12 +388,20 @@ authentifizieren** und gib das Geräte-Passwort ein.
 <summary><b>Sensoren sind nicht verfügbar</b></summary>
 
 Der Lesekopf erreicht Home Assistant, empfängt aber keine Daten vom Zähler.
-Sieh in der Web-Oberfläche des Lesekopfs unter Diagnose nach, ob Telegramme
+Schalte in der Web-Oberfläche des Lesekopfs unter *Einstellungen* die
+**Expertenansicht** ein und sieh unter *Diagnose* nach, ob Telegramme
 ankommen. Häufige Ursachen: Der Lesekopf sitzt schief auf der optischen
-Schnittstelle, oder beim Stromzähler ist die erweiterte Datenausgabe (PIN des
-Netzbetreibers) aus.
+Schnittstelle, beim Wärmezähler ist die Optik verschmutzt (Reinigungstuch
+liegt bei), oder beim Stromzähler ist die erweiterte Datenausgabe (PIN des
+Netzbetreibers) aus. Beim Wärmezähler kommen Werte erst nach der nächsten
+Auslesung; mit **Jetzt auslesen** in der Web-Oberfläche löst du eine sofort
+aus.
 
 </details>
+
+Ausführliche Anleitungen zum Lesekopf selbst stehen im
+[Wiki von Christians Technikshop](https://wiki.christians-shop.de), Fragen zum
+Gerät beantwortet der Support unter info@christians-shop.de.
 
 ### Fehler melden
 
@@ -377,7 +420,8 @@ Die Integration wird wie jede andere entfernt:
 2. Im Marketplace HausMeter deinstallieren, wenn du keinen Lesekopf mehr
    nutzt.
 3. Der Lese-Schlüssel bleibt auf dem Gerät gespeichert. Du kannst ihn in der
-   Web-Oberfläche des Lesekopfs löschen.
+   Web-Oberfläche des Lesekopfs löschen: *Einstellungen*, Expertenansicht
+   einschalten, Karte *Lese-Schlüssel*.
 
 ## Mitmachen
 
