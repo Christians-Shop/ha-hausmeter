@@ -56,7 +56,7 @@ _NETWORK_FIELD = re.compile(r"ip|ssid|mac|gateway|dns|mask|host|mqtt|cloud", re.
 # Textwerte, die ohne Bedenken stehen bleiben dürfen (Herstellerkürzel).
 _KEEP_TEXT_OBIS = {"manufacturer"}
 
-FAKE_SERIAL = "TEST-000001"
+FAKE_SERIAL = "000000000001"
 FAKE_NAME = "HausMeter Test"
 FAKE_MDNS = "hausmeter-test.local"
 
@@ -154,9 +154,8 @@ def anonymize(raw: dict[str, Any]) -> dict[str, Any]:
 
     identity = copy.deepcopy(raw.get("status_401", {}).get("body"))
     if isinstance(identity, dict):
-        for field in ("serialNumber", "serial"):
-            if identity.get(field):
-                identity[field] = FAKE_SERIAL
+        if identity.get("serialNumber"):
+            identity["serialNumber"] = FAKE_SERIAL
         if identity.get("dev"):
             identity["dev"] = FAKE_NAME
         if identity.get("mdns"):

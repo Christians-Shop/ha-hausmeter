@@ -5,9 +5,10 @@ Cookie, Lese-Schlüssel per Bearer, Fehlercodes 401/403/409/429. Die Antworten
 in tests/fixtures sind aus der API-Beschreibung abgeleitet, **nicht** an einem
 echten Gerät aufgezeichnet.
 
-Die Felder `deviceType`, `serialNumber`, `fwVersion` im 401 von /status gibt
-es in der ausgelieferten Firmware noch nicht; sie lassen sich mit
-`identity_ids=False` abschalten.
+Die Felder `deviceType`, `serialNumber`, `fwVersion` im 401 von /status und
+den Dienst `_hausmeter._tcp` gibt es erst ab Firmware 0.8.0. Ältere Firmware
+bildet `identity_ids=False` nach. Die Seriennummer ist die MAC-Adresse als
+12 Hexziffern.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ def load_fixture(name: str) -> Any:
 class DeviceSimulator:
     """Ein simuliertes HausMeter-Gerät."""
 
-    def __init__(self, kind: str = "strom", serial: str = "CTS-V32-000123") -> None:
+    def __init__(self, kind: str = "strom", serial: str = "A1B2C3D4E5F6") -> None:
         """Lege das Gerät im eingerichteten Zustand an."""
         self.kind = kind
         self.device_type = DEVICE_TYPES[kind]
@@ -96,7 +97,7 @@ class DeviceSimulator:
             body |= {
                 "deviceType": self.device_type,
                 "serialNumber": self.serial,
-                "fwVersion": "0.2.0",
+                "fwVersion": "0.8.0",
             }
         if not self._session_ok(request):
             return web.json_response(body, status=401)

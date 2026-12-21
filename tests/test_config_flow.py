@@ -71,7 +71,7 @@ async def test_zeroconf_creates_entry_with_read_key(
         CONF_PORT: device.port,
         CONF_READ_KEY: device.sim.read_key,
         CONF_DEVICE_TYPE: "cts_wifi_ir_smi_v32",
-        CONF_SERIAL: "CTS-V32-000123",
+        CONF_SERIAL: "A1B2C3D4E5F6",
     }
     assert "geheim123" not in str(data)
     assert 8 <= len(data[CONF_READ_KEY]) <= 64
@@ -236,7 +236,7 @@ async def test_manual_happy_path(hass: HomeAssistant, device: RunningDevice) -> 
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["result"].unique_id == device.unique_id
-    assert result["data"][CONF_SERIAL] == "CTS-V32-000123"
+    assert result["data"][CONF_SERIAL] == "A1B2C3D4E5F6"
 
 
 async def test_manual_cannot_connect(
@@ -345,7 +345,7 @@ async def test_reconfigure_wrong_device(
     """Unter der neuen Adresse steht ein anderes Gerät."""
     entry = device.config_entry()
     entry.add_to_hass(hass)
-    device.sim.serial = "CTS-V32-999999"
+    device.sim.serial = "A1B2C3D4E5F8"
     result = await entry.start_reconfigure_flow(hass)
     with patch("custom_components.hausmeter.config_flow.DEFAULT_PORT", device.port):
         result = await hass.config_entries.flow.async_configure(

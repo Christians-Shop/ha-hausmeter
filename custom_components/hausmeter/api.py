@@ -175,7 +175,7 @@ class HausMeterClient:
         status, body, _ = await self._request("GET", "/status")
         if status != 401 or not isinstance(body, dict) or "setupRequired" not in body:
             raise NotAHausMeter(f"unerwartete Antwort {status}")
-        serial = body.get("serialNumber") or body.get("serial")
+        serial = body.get("serialNumber")
         return DeviceIdentity(
             name=body.get("dev") or None,
             product=body.get("product") or None,

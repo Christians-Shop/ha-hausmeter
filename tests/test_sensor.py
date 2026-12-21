@@ -87,16 +87,10 @@ async def test_electricity_sensors(hass: HomeAssistant, device: RunningDevice) -
     freq = hass.states.get(_entity_id(hass, device, "ch0.1-0:14.7.0"))
     assert freq.attributes[ATTR_DEVICE_CLASS] == "frequency"
 
-    # Textdatenpunkt als Diagnose-Sensor; öffentlicher Schlüssel nicht.
+    # Textdatenpunkt als Diagnose-Sensor.
     meter_id = er.async_get(hass).async_get(_entity_id(hass, device, "ch0.1-0:0.0.9"))
     assert meter_id.entity_category == "diagnostic"
     assert hass.states.get(meter_id.entity_id).state == "1 HAG 10 00 06 43 f0"
-    assert (
-        er.async_get(hass).async_get_entity_id(
-            "sensor", DOMAIN, f"{device.unique_id}_ch0.129-129:199.130.5"
-        )
-        is None
-    )
 
     # Unbekannte Kennzahl: angelegt, aber standardmäßig aus.
     unknown = er.async_get(hass).async_get(_entity_id(hass, device, "ch0.1-0:96.90.2"))
@@ -111,12 +105,12 @@ async def test_device_registry(hass: HomeAssistant, device: RunningDevice) -> No
         (DOMAIN, device.unique_id), entry.entry_id
     )
     assert dev is not None
-    assert device.unique_id == "cts_wifi_ir_smi_v32_CTS-V32-000123"
+    assert device.unique_id == "cts_wifi_ir_smi_v32_A1B2C3D4E5F6"
     assert dev.manufacturer == "Christians Technikshop"
     assert dev.model == "CTS WiFi IR SMI V32"
     assert dev.model_id == "cts_wifi_ir_smi_v32"
-    assert dev.serial_number == "CTS-V32-000123"
-    assert dev.sw_version == "0.2.0"
+    assert dev.serial_number == "A1B2C3D4E5F6"
+    assert dev.sw_version == "0.8.0"
 
 
 async def test_stale_value_unavailable(

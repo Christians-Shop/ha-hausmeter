@@ -79,19 +79,6 @@ async def test_identity_without_ids(
     assert identity.serial is None
 
 
-async def test_identity_accepts_serial_alias(
-    client: HausMeterClient, aioclient_mock: AiohttpClientMocker
-) -> None:
-    """Bis die Firmware den Feldnamen festlegt, gilt auch `serial`."""
-    aioclient_mock.get(
-        f"{BASE}/status",
-        status=401,
-        json={"setupRequired": False, "deviceType": "t", "serial": "S1"},
-    )
-    identity = await client.async_get_identity()
-    assert identity.serial == "S1"
-
-
 @pytest.mark.parametrize(
     ("status", "error"),
     [(401, InvalidPassword), (429, TooManyAttempts), (500, CannotConnect)],

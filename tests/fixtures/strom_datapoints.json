@@ -9,6 +9,5 @@
   {"key":"ch0.1-0:31.7.0","name":"Strom L1","channel":"ch0","obis":"1-0:31.7.0","role":"current_l1","u":33},
   {"key":"ch0.1-0:14.7.0","name":"Netzfrequenz","channel":"ch0","obis":"1-0:14.7.0","role":"frequency","u":44},
   {"key":"ch0.1-0:96.90.2","name":"1-0:96.90.2","channel":"ch0","obis":"1-0:96.90.2","u":255},
-  {"key":"ch0.1-0:0.0.9","name":"Geräte-ID","channel":"ch0","obis":"1-0:0.0.9","type":"string","value":"1 HAG 10 00 06 43 f0"},
-  {"key":"ch0.129-129:199.130.5","name":"Öffentlicher Schlüssel","channel":"ch0","obis":"129-129:199.130.5","type":"string","value":"abcdef"}
+  {"key":"ch0.1-0:0.0.9","name":"Geräte-ID","channel":"ch0","obis":"1-0:0.0.9","type":"string","value":"1 HAG 10 00 06 43 f0"}
  ]}

@@ -8,8 +8,12 @@ Geräte-Passwort.
 HausMeter ist eine Marke von Christians Technikshop.
 
 > **Stand: Entwicklung (0.1.0).** Getestet gegen eine Gerätesimulation, noch
-> nicht gegen ein echtes Gerät. Die automatische Entdeckung braucht eine
-> Firmware, die den Dienst `_hausmeter._tcp` ankündigt (in Arbeit).
+> nicht gegen ein echtes Gerät.
+
+**Voraussetzung:** Lesekopf-Firmware **0.8.0** oder neuer (die erste Version
+nach 0.7.0; sie erscheint demnächst). Ältere Firmware lässt sich nicht
+einrichten. Home Assistant meldet dann „Firmware zu alt“. Aktualisieren
+lässt sich die Firmware in der Web-Oberfläche des Lesekopfs.
 
 ## Einrichtung
 

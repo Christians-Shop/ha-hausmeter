@@ -44,7 +44,6 @@ from .coordinator import HausMeterConfigEntry, HausMeterCoordinator
 PARALLEL_UPDATES = 0
 
 # Der öffentliche Schlüssel des Zählers ist keine sinnvolle Anzeige.
-HIDDEN_OBIS = frozenset({"129-129:199.130.5"})
 
 # DLMS-Einheitencodes (`u` im Katalog) → Einheit in Home Assistant.
 DLMS_UNITS: dict[int, str | None] = {
@@ -278,7 +277,7 @@ async def async_setup_entry(
         new = [
             HausMeterSensor(coordinator, dp)
             for key, dp in coordinator.data.catalog.datapoints.items()
-            if key not in known and dp.obis not in HIDDEN_OBIS
+            if key not in known
         ]
         known.update((entity.datapoint.key, entity.datapoint.channel) for entity in new)
         if new:

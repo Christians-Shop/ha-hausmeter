@@ -49,7 +49,7 @@ class RunningDevice:
         properties = {
             "type": self.sim.device_type,
             "serial": self.sim.serial,
-            "fw": "0.2.0",
+            "fw": "0.8.0",
             "setup": "1" if self.sim.setup_required else "0",
             "api": "1",
             "product": "CTS WiFi IR SMI V32",
@@ -103,6 +103,6 @@ async def heat_device(
     hass: HomeAssistant, socket_enabled: None
 ) -> AsyncGenerator[RunningDevice]:
     """Simulierter Wärmezähler-Lesekopf."""
-    server = await _start(sim := DeviceSimulator("waerme", serial="CTS-V32-000456"))
+    server = await _start(sim := DeviceSimulator("waerme", serial="A1B2C3D4E5F7"))
     yield RunningDevice(sim, server, server.port)
     await server.close()
