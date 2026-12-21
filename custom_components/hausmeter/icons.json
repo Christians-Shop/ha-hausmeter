@@ -1,0 +1,33 @@
+{
+  "entity": {
+    "sensor": {
+      "energy_import_total": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "energy_import_t1": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "energy_import_t2": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "energy_export_total": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "energy_export_t1": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "energy_export_t2": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "heat_energy": {
+        "default": "mdi:fire"
+      },
+      "heat_power": {
+        "default": "mdi:fire"
+      },
+      "phase_angle": {
+        "default": "mdi:sine-wave"
+      }
+    }
+  }
+}
