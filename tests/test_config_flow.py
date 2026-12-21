@@ -21,6 +21,7 @@ from custom_components.hausmeter.api import (
 from custom_components.hausmeter.const import (
     CONF_DEVICE_TYPE,
     CONF_READ_KEY,
+    CONF_READ_KEY_ID,
     CONF_SERIAL,
     DOMAIN,
 )
@@ -66,15 +67,17 @@ async def test_zeroconf_creates_entry_with_read_key(
     assert result["title"] == device.sim.name
     assert result["result"].unique_id == device.unique_id
     data = result["data"]
+    [(key_id, stored)] = device.sim.read_keys.items()
+    assert stored["label"].startswith("Home Assistant")
     assert data == {
         CONF_HOST: HOST,
         CONF_PORT: device.port,
-        CONF_READ_KEY: device.sim.read_key,
+        CONF_READ_KEY: stored["key"],
+        CONF_READ_KEY_ID: key_id,
         CONF_DEVICE_TYPE: "cts_wifi_ir_smi_v32",
         CONF_SERIAL: "A1B2C3D4E5F6",
     }
     assert "geheim123" not in str(data)
-    assert 8 <= len(data[CONF_READ_KEY]) <= 64
     # Sitzung wieder freigegeben (das Gerät erlaubt nur 4).
     assert device.sim.sessions == set()
     assert "POST /api/v1/logout" in device.sim.requests
@@ -86,7 +89,7 @@ async def test_zeroconf_no_entry_without_confirmation(
     """Eine Entdeckung legt nie von selbst einen Eintrag an."""
     await _zeroconf(hass, device)
     assert hass.config_entries.async_entries(DOMAIN) == []
-    assert device.sim.read_key is None
+    assert device.sim.read_keys == {}
     assert not any(r.startswith("POST") for r in device.sim.requests)
 
 
@@ -118,42 +121,84 @@ async def test_zeroconf_rate_limited(
     assert result["errors"] == {"base": "too_many_attempts"}
 
 
-async def test_zeroconf_existing_key_replace(
+async def test_zeroconf_other_keys_untouched(
     hass: HomeAssistant, device: RunningDevice
 ) -> None:
-    """Vorhandener Schlüssel: erst fragen, dann ersetzen."""
-    device.sim.read_key = "skript-schluessel"
+    """Schlüssel anderer Nutzer bleiben unverändert; keine Rückfrage."""
+    script_id, script_key = device.sim.add_read_key("Skript")
     result = await _zeroconf(hass, device)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PASSWORD: "geheim123"}
-    )
-    assert result["type"] is FlowResultType.MENU
-    assert result["step_id"] == "replace_key"
-    assert device.sim.read_key == "skript-schluessel"
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"next_step_id": "replace_key_confirm"}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert device.sim.read_key == result["data"][CONF_READ_KEY] != "skript-schluessel"
+    assert device.sim.read_keys[script_id]["key"] == script_key
+    assert len(device.sim.read_keys) == 2
+    assert result["data"][CONF_READ_KEY] != script_key
 
 
-async def test_zeroconf_existing_key_keep(
+async def test_zeroconf_read_keys_full(
     hass: HomeAssistant, device: RunningDevice
 ) -> None:
-    """Vorhandener Schlüssel: Abbrechen lässt ihn unverändert."""
-    device.sim.read_key = "skript-schluessel"
+    """Alle Plätze belegt: verständlicher Fehler, nichts wird ersetzt."""
+    for n in range(4):
+        device.sim.add_read_key(f"Nutzer {n}")
+    before = dict(device.sim.read_keys)
     result = await _zeroconf(hass, device)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PASSWORD: "geheim123"}
     )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "read_keys_full"}
+    assert device.sim.read_keys == before
+    assert device.sim.sessions == set()
+
+    # Nach dem Widerrufen eines Schlüssels klappt es.
+    device.sim.read_keys.pop(next(iter(device.sim.read_keys)))
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"next_step_id": "replace_key_cancel"}
+        result["flow_id"], {CONF_PASSWORD: "geheim123"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_zeroconf_firmware_without_read_keys(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Firmware ohne eigene Schlüssel (404): Abbruch „Firmware zu alt“."""
+    device.sim.read_keys_supported = False
+    result = await _zeroconf(hass, device)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "geheim123"}
     )
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "read_key_kept"
-    assert device.sim.read_key == "skript-schluessel"
+    assert result["reason"] == "firmware_too_old"
     assert device.sim.sessions == set()
+
+
+async def test_label_default_location(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Mit dem Standardnamen „Home“ heißt der Schlüssel nur „Home Assistant“."""
+    hass.config.location_name = "Home"
+    result = await _zeroconf(hass, device)
+    await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "geheim123"}
+    )
+    [stored] = device.sim.read_keys.values()
+    assert stored["label"] == "Home Assistant"
+
+
+async def test_label_contains_location_name(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Mit eigenem Standortnamen trägt der Schlüssel ihn, gekürzt auf 32 Zeichen."""
+    hass.config.location_name = "Ferienhaus an der Nordseeküste Süd"
+    result = await _zeroconf(hass, device)
+    await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "geheim123"}
+    )
+    [stored] = device.sim.read_keys.values()
+    assert stored["label"] == "Home Assistant Ferienhaus an der"
+    assert len(stored["label"]) <= 32
 
 
 async def test_zeroconf_device_not_set_up(
@@ -298,7 +343,10 @@ async def test_reauth(hass: HomeAssistant, device: RunningDevice) -> None:
     """Schlüssel in der Web-UI geändert → Passwort → neuer Schlüssel."""
     entry = device.config_entry()
     entry.add_to_hass(hass)
-    device.sim.read_key = "in-der-web-ui-geaendert"
+    old_id = entry.data[CONF_READ_KEY_ID]
+    script_id, _ = device.sim.add_read_key("Skript")
+    # Der Schlüssel von Home Assistant wird in der Web-Oberfläche widerrufen.
+    del device.sim.read_keys[old_id]
 
     result = await entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
@@ -309,14 +357,28 @@ async def test_reauth(hass: HomeAssistant, device: RunningDevice) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PASSWORD: "geheim123"}
     )
-    # Auch hier wird vor dem Ersetzen gefragt.
-    assert result["step_id"] == "replace_key"
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"next_step_id": "replace_key_confirm"}
-    )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
-    assert entry.data[CONF_READ_KEY] == device.sim.read_key
+    new_id = entry.data[CONF_READ_KEY_ID]
+    assert new_id != old_id
+    assert device.sim.read_keys[new_id]["key"] == entry.data[CONF_READ_KEY]
+    assert set(device.sim.read_keys) == {script_id, new_id}
+
+
+async def test_reauth_removes_old_own_key(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Gibt es den alten eigenen Schlüssel noch, wird er beim Erneuern widerrufen."""
+    entry = device.config_entry()
+    entry.add_to_hass(hass)
+    old_id = entry.data[CONF_READ_KEY_ID]
+    result = await entry.start_reauth_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "geheim123"}
+    )
+    assert result["reason"] == "reauth_successful"
+    assert old_id not in device.sim.read_keys
+    assert list(device.sim.read_keys) == [entry.data[CONF_READ_KEY_ID]]
 
 
 async def test_reconfigure_new_address(
@@ -388,16 +450,16 @@ async def test_login_errors_in_form(
     assert result["errors"] == {"base": error}
 
 
-async def test_config_read_fails_logs_out(
+async def test_create_key_unexpected_error_logs_out(
     hass: HomeAssistant, device: RunningDevice
 ) -> None:
-    """Scheitert das Lesen von readKeySet, wird die Sitzung trotzdem beendet."""
+    """Unerwarteter Fehler beim Anlegen: Sitzung wird trotzdem beendet."""
     result = await _zeroconf(hass, device)
-    with patch(f"{API}.async_read_key_set", side_effect=CannotConnect):
+    with patch(f"{API}.async_create_read_key", side_effect=RuntimeError):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_PASSWORD: "geheim123"}
         )
-    assert result["errors"] == {"base": "cannot_connect"}
+    assert result["errors"] == {"base": "unknown"}
     assert device.sim.sessions == set()
 
 
@@ -412,9 +474,9 @@ async def test_config_read_fails_logs_out(
 async def test_set_key_errors_back_to_password(
     hass: HomeAssistant, device: RunningDevice, side_effect, error: str
 ) -> None:
-    """Fehler beim Setzen des Schlüssels führen zurück zur Passworteingabe."""
+    """Fehler beim Anlegen des Schlüssels führen zurück zur Passworteingabe."""
     result = await _zeroconf(hass, device)
-    with patch(f"{API}.async_set_read_key", side_effect=side_effect):
+    with patch(f"{API}.async_create_read_key", side_effect=side_effect):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_PASSWORD: "geheim123"}
         )
@@ -426,9 +488,9 @@ async def test_set_key_errors_back_to_password(
 async def test_set_key_device_not_set_up(
     hass: HomeAssistant, device: RunningDevice
 ) -> None:
-    """409 beim Setzen → Abbruch mit Hinweis."""
+    """409 beim Anlegen → Abbruch mit Hinweis."""
     result = await _zeroconf(hass, device)
-    with patch(f"{API}.async_set_read_key", side_effect=DeviceNotSetUp):
+    with patch(f"{API}.async_create_read_key", side_effect=DeviceNotSetUp):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_PASSWORD: "geheim123"}
         )
@@ -463,7 +525,8 @@ async def test_reconfigure_key_rejected_asks_password(
     """Neue Adresse, Schlüssel gilt dort nicht → Passwort → neuer Schlüssel."""
     entry = device.config_entry()
     entry.add_to_hass(hass)
-    device.sim.read_key = None
+    old_id = entry.data[CONF_READ_KEY_ID]
+    device.sim.read_keys.clear()
     result = await entry.start_reconfigure_flow(hass)
     with patch("custom_components.hausmeter.config_flow.DEFAULT_PORT", device.port):
         result = await hass.config_entries.flow.async_configure(
@@ -474,7 +537,11 @@ async def test_reconfigure_key_rejected_asks_password(
             result["flow_id"], {CONF_PASSWORD: "geheim123"}
         )
     assert result["reason"] == "reconfigure_successful"
-    assert entry.data[CONF_READ_KEY] == device.sim.read_key
+    assert entry.data[CONF_READ_KEY_ID] != old_id
+    assert (
+        device.sim.read_keys[entry.data[CONF_READ_KEY_ID]]["key"]
+        == entry.data[CONF_READ_KEY]
+    )
 
 
 async def test_reconfigure_errors(hass: HomeAssistant, device: RunningDevice) -> None:

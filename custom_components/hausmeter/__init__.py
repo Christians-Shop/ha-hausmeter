@@ -110,9 +110,27 @@ async def async_unload_entry(hass: HomeAssistant, entry: HausMeterConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HausMeterConfigEntry) -> None:
-    """Reparaturhinweise des Eintrags entfernen."""
+    """Eigenen Lese-Schlüssel am Gerät widerrufen, Reparaturhinweise entfernen.
+
+    Ist das Gerät nicht erreichbar, bleibt der Schlüssel stehen; er lässt sich
+    in der Web-Oberfläche des Lesekopfs widerrufen.
+    """
     for kind in (ISSUE_FIRMWARE_TOO_OLD, ISSUE_UNSUPPORTED_API):
         ir.async_delete_issue(hass, DOMAIN, issue_id(kind, entry.entry_id))
+    client = HausMeterClient(
+        async_get_clientsession(hass),
+        entry.data[CONF_HOST],
+        entry.data.get(CONF_PORT, DEFAULT_PORT),
+        entry.data[CONF_READ_KEY],
+    )
+    try:
+        await client.async_revoke_own_read_key()
+    except HausMeterError as err:
+        _LOGGER.info(
+            "Lese-Schlüssel von %s nicht widerrufen (%s); er bleibt am Gerät stehen",
+            entry.title,
+            err or type(err).__name__,
+        )
 
 
 async def async_remove_config_entry_device(

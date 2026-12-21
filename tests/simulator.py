@@ -9,6 +9,11 @@ Die Felder `deviceType`, `serialNumber`, `fwVersion` im 401 von /status und
 den Dienst `_hausmeter._tcp` gibt es erst ab Firmware 0.8.0. Ältere Firmware
 bildet `identity_ids=False` nach. Die Seriennummer ist die MAC-Adresse als
 12 Hexziffern.
+
+**Noch nicht in der Firmware:** eigene, benannte Lese-Schlüssel je Nutzer
+(`POST/GET /read-keys`, `DELETE /read-keys/{id}`, `DELETE /read-keys/self`,
+`readKeyCount` in `/config`). Der Simulator bildet die vorgeschlagene
+Schnittstelle nach; `read_keys_supported=False` steht für Firmware ohne sie.
 """
 
 from __future__ import annotations
@@ -24,7 +29,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 DEVICE_TYPES = {"strom": "cts_wifi_ir_smi_v32", "waerme": "cts_wifi_ir_wmz_v32"}
 PRODUCTS = {"strom": "CTS WiFi IR SMI V32", "waerme": "CTS WiFi IR WMZ V32"}
-KEY_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+MAX_READ_KEYS = 4
 
 
 def load_fixture(name: str) -> Any:
@@ -44,7 +49,9 @@ class DeviceSimulator:
             "HausMeter Strom 1A2B" if kind == "strom" else "HausMeter Wärme 3C4D"
         )
         self.password: str | None = "geheim123"
-        self.read_key: str | None = None
+        # id → {"key", "label"}; Schlüssel anderer Nutzer liegen hier mit.
+        self.read_keys: dict[str, dict[str, str]] = {}
+        self.read_keys_supported = True
         self.identity_ids = True
         self.firmware = "0.8.0"
         self.datapoints: dict[str, Any] = load_fixture(f"{kind}_datapoints.json")
@@ -56,6 +63,17 @@ class DeviceSimulator:
         self.requests: list[str] = []
 
     # -- Hilfen ---------------------------------------------------------
+
+    def add_read_key(self, label: str, key: str | None = None) -> tuple[str, str]:
+        """Lege einen Schlüssel an wie die Firmware; gibt (id, key) zurück."""
+        key_id = secrets.token_hex(4)
+        key = key or secrets.token_urlsafe(32)
+        self.read_keys[key_id] = {"key": key, "label": label}
+        return key_id, key
+
+    def key_id_of(self, key: str) -> str | None:
+        """id eines Schlüssels oder None."""
+        return next((i for i, k in self.read_keys.items() if k["key"] == key), None)
 
     @property
     def setup_required(self) -> bool:
@@ -75,7 +93,7 @@ class DeviceSimulator:
             return web.json_response({"error": "Anmeldung erforderlich"}, status=401)
         if self.locked:
             return web.json_response({"error": "Zu viele Fehlversuche"}, status=429)
-        if self.read_key is None or key != self.read_key:
+        if self.key_id_of(key) is None:
             self.key_fails += 1
             if self.key_fails >= 5:
                 self.locked = True
@@ -133,24 +151,54 @@ class DeviceSimulator:
         """`GET /config` (nur mit Sitzung)."""
         if not self._session_ok(request):
             return web.json_response({"error": "Anmeldung erforderlich"}, status=401)
-        return web.json_response({"rev": 7, "readKeySet": self.read_key is not None})
+        return web.json_response({"rev": 7, "readKeyCount": len(self.read_keys)})
 
-    async def set_read_key(self, request: web.Request) -> web.Response:
-        """`POST /read-key`."""
+    async def create_read_key(self, request: web.Request) -> web.Response:
+        """`POST /read-keys` (vorgeschlagen, noch nicht in der Firmware)."""
+        if not self.read_keys_supported:
+            return web.Response(status=404)
         if not self._session_ok(request):
             return web.json_response({"error": "Anmeldung erforderlich"}, status=401)
         data = await request.json()
-        key = data.get("key", "")
-        if key == "":
-            self.read_key = None
-            return web.json_response({"ok": True})
-        if not 8 <= len(key) <= 64 or not set(key) <= KEY_CHARS or key == self.password:
-            return web.json_response({"error": "Schluessel ungueltig"}, status=400)
+        label = data.get("label")
+        if not isinstance(label, str) or not 1 <= len(label) <= 32:
+            return web.json_response({"error": "Name ungueltig"}, status=400)
         if self.setup_required:
             return web.json_response({"error": "Erst Passwort setzen"}, status=409)
         if data.get("current") != self.password:
             return web.json_response({"error": "Passwort falsch"}, status=403)
-        self.read_key = key
+        if len(self.read_keys) >= MAX_READ_KEYS:
+            return web.json_response(
+                {"error": "Alle Schluessel belegt", "code": "read_keys_full"},
+                status=409,
+            )
+        key_id, key = self.add_read_key(label)
+        return web.json_response(
+            {"id": key_id, "label": label, "key": key, "created": 1766350000},
+            status=201,
+        )
+
+    async def list_read_keys(self, request: web.Request) -> web.Response:
+        """`GET /read-keys`: ohne die Schlüssel selbst."""
+        if not self._session_ok(request):
+            return web.json_response({"error": "Anmeldung erforderlich"}, status=401)
+        keys = [{"id": i, "label": k["label"]} for i, k in self.read_keys.items()]
+        return web.json_response({"max": MAX_READ_KEYS, "keys": keys})
+
+    async def delete_read_key(self, request: web.Request) -> web.Response:
+        """`DELETE /read-keys/{id}` (Sitzung) oder `/read-keys/self` (Schlüssel)."""
+        key_id = request.match_info["key_id"]
+        if key_id == "self":
+            auth = request.headers.get("Authorization", "")
+            own = self.key_id_of(auth.removeprefix("Bearer "))
+            if own is None:
+                return web.json_response({"error": "Schluessel falsch"}, status=401)
+            del self.read_keys[own]
+            return web.json_response({"ok": True})
+        if not self._session_ok(request):
+            return web.json_response({"error": "Anmeldung erforderlich"}, status=401)
+        if self.read_keys.pop(key_id, None) is None:
+            return web.json_response({"error": "Unbekannt"}, status=404)
         return web.json_response({"ok": True})
 
     async def datapoints_handler(self, request: web.Request) -> web.Response:
@@ -178,7 +226,9 @@ class DeviceSimulator:
         app.router.add_post("/api/v1/login", self.login)
         app.router.add_post("/api/v1/logout", self.logout)
         app.router.add_get("/api/v1/config", self.config)
-        app.router.add_post("/api/v1/read-key", self.set_read_key)
+        app.router.add_post("/api/v1/read-keys", self.create_read_key)
+        app.router.add_get("/api/v1/read-keys", self.list_read_keys)
+        app.router.add_delete("/api/v1/read-keys/{key_id}", self.delete_read_key)
         app.router.add_get("/api/v1/datapoints", self.datapoints_handler)
         app.router.add_get("/api/v1/readings", self.readings_handler)
         return app

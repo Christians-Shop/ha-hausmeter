@@ -1,15 +1,15 @@
 """Client für die lokale REST-API der HausMeter-Geräte.
 
 Schnittstelle: `http://<gerät>/api/v1/…`, Port 80. Die Integration nutzt
-die Sitzung (Cookie `cts_session`) nur im Einrichtungsdialog, um den
-Lese-Schlüssel anzulegen; danach liest sie ausschließlich mit dem Schlüssel.
+die Sitzung (Cookie `cts_session`) nur im Einrichtungsdialog, um einen eigenen,
+benannten Lese-Schlüssel anzulegen; danach liest sie ausschließlich mit diesem
+Schlüssel. Schlüssel anderer Nutzer des Geräts fasst sie nie an.
 """
 
 from __future__ import annotations
 
 import contextlib
 from dataclasses import dataclass, field
-import secrets
 from typing import Any
 
 import aiohttp
@@ -38,6 +38,14 @@ class InvalidPassword(HausMeterError):
 
 class TooManyAttempts(HausMeterError):
     """Das Gerät sperrt nach 5 Fehlversuchen 60 s lang (429)."""
+
+
+class ReadKeysFull(HausMeterError):
+    """Alle Plätze für Lese-Schlüssel am Gerät sind belegt (409)."""
+
+
+class ReadKeysUnsupported(HausMeterError):
+    """Die Firmware kennt keine eigenen Lese-Schlüssel (404)."""
 
 
 class DeviceNotSetUp(HausMeterError):
@@ -83,13 +91,13 @@ class Catalog:
     datapoints: dict[str, Datapoint] = field(default_factory=dict)
 
 
-def generate_read_key() -> str:
-    """Erzeuge einen zufälligen Lese-Schlüssel.
+@dataclass(frozen=True, slots=True)
+class ReadKey:
+    """Ein am Gerät angelegter Lese-Schlüssel; `key` gibt es nur beim Anlegen."""
 
-    43 Zeichen aus `A–Z a–z 0–9 - _` — innerhalb der Firmware-Regel
-    (8–64 Zeichen aus `A–Z a–z 0–9 - . _ ~`).
-    """
-    return secrets.token_urlsafe(32)
+    id: str
+    key: str
+    label: str
 
 
 def _parse_datapoint(raw: dict[str, Any]) -> Datapoint | None:
@@ -205,31 +213,46 @@ class HausMeterClient:
             raise CannotConnect("Anmeldung ohne Sitzungs-Cookie")
         return morsel.value
 
-    async def async_read_key_set(self, token: str) -> bool:
-        """Frage ab, ob am Gerät schon ein Lese-Schlüssel gesetzt ist."""
-        status, body, _ = await self._request("GET", "/config", token=token)
-        if status == 401:
-            raise InvalidPassword
-        if status != 200 or not isinstance(body, dict):
-            raise CannotConnect(f"Konfiguration: HTTP {status}")
-        return bool(body.get("readKeySet"))
+    async def async_create_read_key(
+        self, token: str, password: str, label: str
+    ) -> ReadKey:
+        """Lege einen eigenen, benannten Lese-Schlüssel an (`POST /read-keys`).
 
-    async def async_set_read_key(self, token: str, password: str, key: str) -> None:
-        """Setze den Lese-Schlüssel; ein vorhandener wird ersetzt."""
-        status, _, _ = await self._request(
+        Das Gerät erzeugt den Schlüssel und gibt ihn nur in dieser Antwort
+        heraus. Vorhandene Schlüssel bleiben unberührt.
+        """
+        status, body, _ = await self._request(
             "POST",
-            "/read-key",
-            json={"current": password, "key": key},
+            "/read-keys",
+            json={"current": password, "label": label},
             token=token,
         )
         if status in (401, 403):
             raise InvalidPassword
+        if status == 404:
+            raise ReadKeysUnsupported
         if status == 409:
+            if isinstance(body, dict) and body.get("code") == "read_keys_full":
+                raise ReadKeysFull
             raise DeviceNotSetUp
         if status == 429:
             raise TooManyAttempts
-        if status != 200:
-            raise CannotConnect(f"Schlüssel setzen: HTTP {status}")
+        if status not in (200, 201) or not isinstance(body, dict):
+            raise CannotConnect(f"Schlüssel anlegen: HTTP {status}")
+        key_id, key = body.get("id"), body.get("key")
+        if (
+            not isinstance(key_id, str)
+            or not key_id
+            or not isinstance(key, str)
+            or not key
+        ):
+            raise CannotConnect("Schlüssel anlegen: Antwort ohne id oder key")
+        return ReadKey(id=key_id, key=key, label=str(body.get("label") or label))
+
+    async def async_delete_read_key(self, token: str, key_id: str) -> None:
+        """Widerrufe einen Schlüssel per Sitzung; ein unbekannter gilt als erledigt."""
+        with contextlib.suppress(CannotConnect):
+            await self._request("DELETE", f"/read-keys/{key_id}", token=token)
 
     async def async_logout(self, token: str) -> None:
         """Gib die Sitzung frei (das Gerät erlaubt nur 4 gleichzeitig)."""
@@ -239,6 +262,14 @@ class HausMeterClient:
     # ------------------------------------------------------------------
     # Mit Lese-Schlüssel (laufender Betrieb)
     # ------------------------------------------------------------------
+
+    async def async_revoke_own_read_key(self) -> None:
+        """Widerrufe den eigenen Schlüssel (`DELETE /read-keys/self`)."""
+        status, _, _ = await self._request("DELETE", "/read-keys/self", use_key=True)
+        if status == 401:
+            raise InvalidReadKey
+        if status not in (200, 204):
+            raise CannotConnect(f"Schlüssel widerrufen: HTTP {status}")
 
     async def _get_with_key(self, path: str) -> Any:
         status, body, _ = await self._request("GET", path, use_key=True)

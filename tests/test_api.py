@@ -17,8 +17,9 @@ from custom_components.hausmeter.api import (
     InvalidPassword,
     InvalidReadKey,
     NotAHausMeter,
+    ReadKeysFull,
+    ReadKeysUnsupported,
     TooManyAttempts,
-    generate_read_key,
 )
 
 from .simulator import load_fixture
@@ -34,15 +35,6 @@ async def client(
     session = aioclient_mock.create_session(hass.loop)
     yield HausMeterClient(session, "192.0.2.10", read_key="k" * 20)
     await session.close()
-
-
-def test_read_key_format() -> None:
-    """Der erzeugte Schlüssel erfüllt die Firmware-Regel."""
-    allowed = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-    for _ in range(50):
-        key = generate_read_key()
-        assert 8 <= len(key) <= 64
-        assert set(key) <= allowed
 
 
 def test_ipv6_base_url(hass: HomeAssistant) -> None:
@@ -107,40 +99,61 @@ async def test_login_without_cookie(
 
 
 @pytest.mark.parametrize(
-    ("status", "error"), [(401, InvalidPassword), (500, CannotConnect)]
+    ("status", "body", "error"),
+    [
+        (403, {"error": "x"}, InvalidPassword),
+        (401, {"error": "x"}, InvalidPassword),
+        (404, None, ReadKeysUnsupported),
+        (409, {"error": "x"}, DeviceNotSetUp),
+        (409, {"error": "x", "code": "read_keys_full"}, ReadKeysFull),
+        (429, {"error": "x"}, TooManyAttempts),
+        (400, {"error": "x"}, CannotConnect),
+        (201, {"label": "Home Assistant"}, CannotConnect),
+    ],
 )
-async def test_config_errors(
+async def test_create_read_key_errors(
     client: HausMeterClient,
     aioclient_mock: AiohttpClientMocker,
     status: int,
+    body: dict | None,
     error: type[Exception],
 ) -> None:
-    """Fehler beim Lesen von readKeySet."""
-    aioclient_mock.get(f"{BASE}/config", status=status, json={"error": "x"})
+    """Fehler beim Anlegen eines Schlüssels; 201 ohne id/key ist kein Erfolg."""
+    aioclient_mock.post(f"{BASE}/read-keys", status=status, json=body)
     with pytest.raises(error):
-        await client.async_read_key_set("token")
+        await client.async_create_read_key("token", "pw", "Home Assistant")
+
+
+async def test_create_read_key(
+    client: HausMeterClient, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Das Gerät erzeugt den Schlüssel und gibt id, Name und Schlüssel zurück."""
+    aioclient_mock.post(
+        f"{BASE}/read-keys",
+        status=201,
+        json={"id": "a1b2c3d4", "label": "Home Assistant", "key": "s" * 43},
+    )
+    read_key = await client.async_create_read_key("token", "pw", "Home Assistant")
+    assert (read_key.id, read_key.key, read_key.label) == (
+        "a1b2c3d4",
+        "s" * 43,
+        "Home Assistant",
+    )
 
 
 @pytest.mark.parametrize(
-    ("status", "error"),
-    [
-        (403, InvalidPassword),
-        (401, InvalidPassword),
-        (409, DeviceNotSetUp),
-        (429, TooManyAttempts),
-        (400, CannotConnect),
-    ],
+    ("status", "error"), [(401, InvalidReadKey), (500, CannotConnect)]
 )
-async def test_set_read_key_errors(
+async def test_revoke_own_read_key_errors(
     client: HausMeterClient,
     aioclient_mock: AiohttpClientMocker,
     status: int,
     error: type[Exception],
 ) -> None:
-    """Fehler beim Setzen des Schlüssels (403 = falsches Passwort, 409 = Einrichtung)."""
-    aioclient_mock.post(f"{BASE}/read-key", status=status, json={"error": "x"})
+    """Widerrufen des eigenen Schlüssels: 401 = schon weg, sonst Verbindungsfehler."""
+    aioclient_mock.delete(f"{BASE}/read-keys/self", status=status, json={"error": "x"})
     with pytest.raises(error):
-        await client.async_set_read_key("token", "pw", "schluessel")
+        await client.async_revoke_own_read_key()
 
 
 @pytest.mark.parametrize(

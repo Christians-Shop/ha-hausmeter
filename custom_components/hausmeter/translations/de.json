@@ -26,7 +26,7 @@
       },
       "credentials": {
         "title": "{name} verbinden",
-        "description": "Gib das Geräte-Passwort von {name} ({host}) ein. Home Assistant legt damit einen eigenen Lese-Schlüssel an und speichert nur diesen, nicht das Passwort.",
+        "description": "Gib das Geräte-Passwort von {name} ({host}) ein. Home Assistant legt damit einen eigenen Lese-Schlüssel an und speichert nur diesen, nicht das Passwort. Andere Lese-Schlüssel des Geräts bleiben unberührt.",
         "data": {
           "password": "Geräte-Passwort"
         },
@@ -34,17 +34,9 @@
           "password": "Das Passwort, mit dem du dich an der Web-Oberfläche des Geräts anmeldest."
         }
       },
-      "replace_key": {
-        "title": "Lese-Schlüssel ersetzen?",
-        "description": "Auf {name} ist schon ein Lese-Schlüssel eingerichtet, zum Beispiel für ein Skript. Ein Gerät hat nur einen Lese-Schlüssel: Ersetzt Home Assistant ihn, kann das Skript nicht mehr lesen.",
-        "menu_options": {
-          "replace_key_confirm": "Ersetzen und fortfahren",
-          "replace_key_cancel": "Abbrechen, Schlüssel behalten"
-        }
-      },
       "reauth_confirm": {
         "title": "{name} neu verbinden",
-        "description": "{name} lehnt den Lese-Schlüssel von Home Assistant ab – er wurde vermutlich in der Web-Oberfläche geändert. Gib das Geräte-Passwort ein, um einen neuen anzulegen.",
+        "description": "{name} lehnt den Lese-Schlüssel von Home Assistant ab – er wurde vermutlich in der Web-Oberfläche widerrufen. Gib das Geräte-Passwort ein, um einen neuen anzulegen.",
         "data": {
           "password": "Geräte-Passwort"
         },
@@ -69,7 +61,8 @@
       "device_not_set_up": "Das Gerät hat noch kein Geräte-Passwort. Bitte erst das Gerät über seine Web-Oberfläche einrichten.",
       "invalid_password": "Das Passwort ist falsch.",
       "too_many_attempts": "Zu viele Fehlversuche. Das Gerät nimmt für eine Minute keine Anmeldung an; bitte danach erneut versuchen.",
-      "unknown": "Unerwarteter Fehler, Einzelheiten im Protokoll."
+      "unknown": "Unerwarteter Fehler, Einzelheiten im Protokoll.",
+      "read_keys_full": "Alle Lese-Schlüssel des Geräts sind belegt. Widerrufe in der Web-Oberfläche des Geräts einen, den du nicht mehr brauchst, und versuche es erneut."
     },
     "abort": {
       "already_configured": "Dieses Gerät ist bereits eingerichtet.",
@@ -78,7 +71,6 @@
       "unsupported_api": "Die Firmware des Geräts spricht eine neuere Schnittstelle. Bitte die Integration aktualisieren.",
       "firmware_too_old": "Die Firmware des Geräts unterstützt die Einrichtung über Home Assistant noch nicht. Bitte das Gerät über seine Web-Oberfläche aktualisieren.",
       "device_not_set_up": "Das Gerät hat noch kein Geräte-Passwort. Bitte erst das Gerät über seine Web-Oberfläche einrichten.",
-      "read_key_kept": "Abgebrochen. Der vorhandene Lese-Schlüssel bleibt unverändert.",
       "read_key_failed": "Der Lese-Schlüssel wurde angelegt, aber das Gerät nimmt ihn nicht an. Bitte erneut versuchen.",
       "reauth_successful": "Neu verbunden.",
       "reconfigure_successful": "Adresse geändert.",
