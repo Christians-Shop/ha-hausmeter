@@ -77,6 +77,98 @@ Liegt kein aktueller Wert vor (Lesekopf abgefallen, Wärmezähler-Auslesung
 überfällig), werden die Sensoren **nicht verfügbar** – es werden keine alten
 Zahlen als aktuell angezeigt.
 
+## Anwendungsfälle
+
+- **Energie-Dashboard:** Netzbezug und Einspeisung direkt vom Stromzähler,
+  ohne Zwischenzähler und ohne Cloud. Zusammen mit einer PV-Anlage ergibt das
+  Eigenverbrauch und Autarkiegrad.
+- **Überschuss nutzen:** Verbraucher wie Wallbox, Heizstab oder Spülmaschine
+  einschalten, wenn gerade ins Netz eingespeist wird.
+- **Grundlast finden:** Die Wirkleistung nachts zeigt, was dauerhaft läuft.
+  Die Werte je Phase zeigen, auf welcher Phase.
+- **Monats- und Jahresverbrauch:** Strom und Wärme je Monat oder
+  Abrechnungszeitraum, z. B. für die Nebenkostenabrechnung.
+- **Wärme beobachten:** Wärmeleistung, Vor- und Rücklauftemperatur und
+  Durchfluss zeigen, wann und wie die Heizung arbeitet.
+- **Ausfall bemerken:** Eine Nachricht, wenn der Lesekopf keine Werte mehr
+  liefert, etwa weil er vom Zähler abgefallen ist.
+
+## Beispiele
+
+Die Entitäts-IDs unten sind Beispiele. Die echten stehen unter
+*Einstellungen → Geräte & Dienste → HausMeter → Gerät*.
+
+### Energie-Dashboard einrichten
+
+*Einstellungen → Dashboards → Energie → Stromnetz hinzufügen*:
+
+- **Netzbezug:** Sensor „Bezug gesamt“ (bei Zweitarifzählern „Bezug Tarif 1“
+  und „Bezug Tarif 2“ einzeln)
+- **Netzeinspeisung:** Sensor „Einspeisung gesamt“
+
+Die Zählerstände liefert das Gerät in Wh. Home Assistant zeigt sie in kWh an,
+die Statistik bleibt dabei durchgehend.
+
+### Verbrauch je Monat
+
+*Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen →
+Verbrauchszähler*: als Eingangssensor „Bezug gesamt“ (oder „Wärmemenge“)
+wählen, Zyklus „Monatlich“. Der Helfer zählt ab Monatsanfang und setzt sich
+selbst zurück.
+
+### Überschuss: Verbraucher einschalten
+
+Bei den meisten Stromzählern ist die Wirkleistung bei Einspeisung negativ.
+Ob das für deinen Zähler gilt, zeigt der Verlauf von „Wirkleistung“ an einem
+sonnigen Mittag.
+
+```yaml
+alias: Heizstab bei Überschuss einschalten
+description: Wird 10 Minuten lang mehr als 2 kW eingespeist, Heizstab an.
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.hausmeter_strom_active_power
+    below: -2000
+    for:
+      minutes: 10
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.heizstab
+mode: single
+```
+
+Ein zweiter Ablauf mit `above: -200` schaltet wieder aus. Der Abstand
+zwischen beiden Schwellen verhindert, dass der Verbraucher bei wechselnder
+Bewölkung ständig an- und ausgeht.
+
+### Nachricht, wenn der Lesekopf keine Werte liefert
+
+Fehlt ein aktueller Wert, wird der Sensor **nicht verfügbar** (siehe oben).
+Darauf lässt sich direkt reagieren:
+
+```yaml
+alias: HausMeter liefert keine Werte
+description: Nachricht, wenn der Zählerstand 30 Minuten nicht verfügbar ist.
+triggers:
+  - trigger: state
+    entity_id: sensor.hausmeter_strom_energy_import
+    to: unavailable
+    for:
+      minutes: 30
+actions:
+  - action: notify.notify
+    data:
+      title: HausMeter
+      message: >-
+        Der Lesekopf liefert seit 30 Minuten keine Werte. Sitzt er noch auf
+        dem Zähler?
+mode: single
+```
+
+Beim Wärmezähler die Frist an den eingestellten Abfragetakt anpassen. Bei
+stündlicher Auslesung sind kurze Lücken normal.
+
 ## Bekannte Grenzen
 
 - Nur lokaler Zugriff; ein Weg über das HausMeter-Konto (Cloud) ist geplant.
