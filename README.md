@@ -5,6 +5,8 @@ Wärmezähler direkt im Heimnetz aus – ohne MQTT, ohne Broker, ohne Kopieren u
 Einfügen. Home Assistant findet die Geräte von selbst; zum Verbinden genügt das
 Geräte-Passwort.
 
+HausMeter ist eine Marke von Christians Technikshop.
+
 > **Stand: Entwicklung (0.1.0).** Getestet gegen eine Gerätesimulation, noch
 > nicht gegen ein echtes Gerät. Die automatische Entdeckung braucht eine
 > Firmware, die den Dienst `_hausmeter._tcp` ankündigt (in Arbeit).
@@ -32,7 +34,8 @@ HausMeter* und die IP-Adresse des Lesekopfs eintragen.
 
 Home Assistant meldet sich einmal mit dem Geräte-Passwort an und legt damit
 einen zufälligen **Lese-Schlüssel** an. Gespeichert wird nur dieser Schlüssel,
-nicht das Passwort. Der Schlüssel erlaubt nur das Lesen von Messwerten.
+nicht das Passwort. Der Schlüssel erlaubt nur das Lesen von Zählerständen und
+aktuellen Werten.
 
 Ein Gerät hat genau **einen** Lese-Schlüssel. Ist schon einer eingerichtet
 (z. B. für ein eigenes Skript), fragt Home Assistant vor dem Ersetzen nach.

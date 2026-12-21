@@ -292,7 +292,7 @@ async def async_setup_entry(
 
 
 class HausMeterSensor(CoordinatorEntity[HausMeterCoordinator], SensorEntity):
-    """Ein Messwert oder eine Textangabe des Zählers."""
+    """Ein Datenpunkt des Zählers: Zahl oder Textangabe."""
 
     _attr_has_entity_name = True
 

@@ -1,4 +1,4 @@
-"""Abfrage der Messwerte (DataUpdateCoordinator)."""
+"""Abfrage von Katalog und aktuellen Werten (DataUpdateCoordinator)."""
 
 from __future__ import annotations
 
