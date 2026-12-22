@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/Christians-Shop/ha-hausmeter/main/custom_components/hausmeter/brand/icon@2x.png" alt="HausMeter-Logo" width="112" align="right">
+
 # HausMeter für Home Assistant
 
 [![Validate](https://img.shields.io/github/actions/workflow/status/Christians-Shop/ha-hausmeter/validate.yml?branch=main&label=Validate&logo=github)](https://github.com/Christians-Shop/ha-hausmeter/actions/workflows/validate.yml)
