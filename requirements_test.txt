@@ -4,4 +4,4 @@ pytest-homeassistant-custom-component==0.13.375
 # Von HA 2026.10.4 erwartete Version; das Testpaket zieht sonst eine neuere,
 # die nicht zu seinen eigenen Fixtures passt.
 habluetooth==7.1.2
-ruff==0.14.0
+ruff==0.17.8
