@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-from homeassistant.config_entries import SOURCE_USER, SOURCE_ZEROCONF
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT
+from homeassistant.config_entries import SOURCE_IGNORE, SOURCE_USER, SOURCE_ZEROCONF
+from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hausmeter.api import (
     CannotConnect,
@@ -36,6 +37,16 @@ def mock_setup_entry():
     """Den Eintrag nach dem Dialog nicht wirklich einrichten."""
     with patch(
         "custom_components.hausmeter.async_setup_entry", return_value=True
+    ) as mock:
+        yield mock
+
+
+@pytest.fixture(autouse=True)
+def mock_search():
+    """Gerätesuche ohne echtes mDNS; findet ohne weitere Angabe nichts."""
+    with patch(
+        "custom_components.hausmeter.config_flow.async_search_devices",
+        return_value=[],
     ) as mock:
         yield mock
 
@@ -263,9 +274,15 @@ async def _manual(hass: HomeAssistant, device: RunningDevice, host: str = HOST):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
-    # Ohne Cloud führt der Einstieg direkt in den lokalen Weg.
+    # Ohne Cloud führt der Einstieg direkt in die Suche; hier findet sie nichts.
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "not_found"
+    assert result["menu_options"] == ["local", "address"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "address"}
+    )
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "local"
+    assert result["step_id"] == "address"
     with patch("custom_components.hausmeter.config_flow.DEFAULT_PORT", device.port):
         return await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_HOST: host}
@@ -332,6 +349,139 @@ async def test_manual_already_configured(
     result = await _manual(hass, device)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_manual_device_also_discovered(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Ein schon entdecktes Gerät lässt sich trotzdem per Adresse einrichten."""
+    await _zeroconf(hass, device)
+    result = await _manual(hass, device)
+    assert result["step_id"] == "credentials"
+
+
+# ----------------------------------------------------------------------
+# Suche im Dialog
+# ----------------------------------------------------------------------
+
+
+async def _user(hass: HomeAssistant):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return result
+
+
+def _discovered(hass: HomeAssistant) -> list[str | None]:
+    return [
+        flow["context"].get("unique_id")
+        for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+        if flow["context"]["source"] == SOURCE_ZEROCONF
+    ]
+
+
+async def test_search_pick_device(
+    hass: HomeAssistant, device: RunningDevice, heat_device: RunningDevice, mock_search
+) -> None:
+    """Gefundenes Gerät wählen → Passwort → Eintrag; das andere bleibt entdeckt."""
+    mock_search.return_value = [device.zeroconf_info(), heat_device.zeroconf_info()]
+    result = await _user(hass)
+    assert result["step_id"] == "pick_device"
+    options = result["data_schema"].schema[CONF_DEVICE].config["options"]
+    assert [o["value"] for o in options] == [
+        device.unique_id,
+        heat_device.unique_id,
+        "manual",
+    ]
+    assert options[0]["label"] == f"{device.sim.name} ({HOST})"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_DEVICE: device.unique_id}
+    )
+    assert result["step_id"] == "credentials"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "geheim123"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == device.unique_id
+    assert result["data"][CONF_PORT] == device.port
+    assert _discovered(hass) == [heat_device.unique_id]
+
+
+async def test_search_closed_dialog_keeps_discovery(
+    hass: HomeAssistant, device: RunningDevice, mock_search
+) -> None:
+    """Dialog weggeklickt: Das Gerät steht unter „Entdeckt“, ohne Eintrag."""
+    mock_search.return_value = [device.zeroconf_info()]
+    result = await _user(hass)
+    hass.config_entries.flow.async_abort(result["flow_id"])
+    assert _discovered(hass) == [device.unique_id]
+    assert hass.config_entries.async_entries(DOMAIN) == []
+    # Erneutes Öffnen legt keine zweite Entdeckung an.
+    await _user(hass)
+    assert _discovered(hass) == [device.unique_id]
+
+
+async def test_search_pick_manual(
+    hass: HomeAssistant, device: RunningDevice, mock_search
+) -> None:
+    """Statt eines gefundenen Geräts die Adresse eingeben."""
+    mock_search.return_value = [device.zeroconf_info()]
+    result = await _user(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_DEVICE: "manual"}
+    )
+    assert result["step_id"] == "address"
+
+
+async def test_search_again(
+    hass: HomeAssistant, device: RunningDevice, mock_search
+) -> None:
+    """Nichts gefunden, „Erneut suchen“ findet das Gerät."""
+    result = await _user(hass)
+    assert result["step_id"] == "not_found"
+    mock_search.return_value = [device.zeroconf_info()]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "local"}
+    )
+    assert result["step_id"] == "pick_device"
+
+
+async def test_search_skips_configured_and_invalid(
+    hass: HomeAssistant,
+    device: RunningDevice,
+    heat_device: RunningDevice,
+    mock_search,
+) -> None:
+    """Eingerichtete Geräte und solche ohne Kennung werden nicht angeboten."""
+    device.config_entry().add_to_hass(hass)
+    mock_search.return_value = [
+        device.zeroconf_info(),
+        heat_device.zeroconf_info(serial=None),
+    ]
+    result = await _user(hass)
+    assert result["step_id"] == "not_found"
+    assert _discovered(hass) == []
+
+
+async def test_search_offers_ignored_device(
+    hass: HomeAssistant, device: RunningDevice, mock_search
+) -> None:
+    """Ein ignoriertes Gerät lässt sich im Dialog bewusst einrichten."""
+    MockConfigEntry(
+        domain=DOMAIN, unique_id=device.unique_id, source=SOURCE_IGNORE
+    ).add_to_hass(hass)
+    mock_search.return_value = [device.zeroconf_info()]
+    result = await _user(hass)
+    assert _discovered(hass) == []
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_DEVICE: device.unique_id}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "geheim123"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
 # ----------------------------------------------------------------------
