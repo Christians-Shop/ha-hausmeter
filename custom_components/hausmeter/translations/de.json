@@ -10,9 +10,24 @@
           "cloud": "Über das HausMeter-Konto"
         }
       },
-      "local": {
-        "title": "HausMeter im Heimnetz",
-        "description": "Gib die IP-Adresse oder den Namen des Geräts ein. Normalerweise findet Home Assistant HausMeter-Geräte von selbst; diesen Weg brauchst du nur, wenn das nicht klappt.",
+      "pick_device": {
+        "title": "Gerät auswählen",
+        "description": "Diese HausMeter-Geräte wurden in deinem Heimnetz gefunden. Alle weiteren findest du danach unter „Entdeckt“.",
+        "data": {
+          "device": "Gerät"
+        }
+      },
+      "not_found": {
+        "title": "Kein neues Gerät gefunden",
+        "description": "In deinem Heimnetz wurde kein HausMeter-Gerät gefunden, das noch nicht eingerichtet ist. Prüfe, ob das Gerät eingeschaltet und im selben Netz wie Home Assistant ist.\n\nDirekt nach der Installation sucht Home Assistant noch nicht von selbst nach HausMeter-Geräten. Das beginnt erst, wenn du Home Assistant einmal neu startest.",
+        "menu_options": {
+          "local": "Erneut suchen",
+          "address": "Adresse von Hand eingeben"
+        }
+      },
+      "address": {
+        "title": "Adresse eingeben",
+        "description": "Gib die IP-Adresse oder den Namen des Geräts ein. Du findest sie in der Geräteliste deines Routers.",
         "data": {
           "host": "Adresse"
         },
@@ -193,6 +208,13 @@
     "unsupported_api": {
       "title": "{name}: Integration aktualisieren",
       "description": "Die Firmware von {name} spricht eine neuere Version der Schnittstelle (Version {api}), die diese Version der Integration nicht kennt. Aktualisiere die Integration HausMeter, z. B. über den Marketplace, und starte Home Assistant neu."
+    }
+  },
+  "selector": {
+    "device": {
+      "options": {
+        "manual": "Adresse von Hand eingeben"
+      }
     }
   }
 }

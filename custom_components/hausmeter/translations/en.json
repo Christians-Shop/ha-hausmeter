@@ -10,9 +10,24 @@
           "cloud": "Via the HausMeter account"
         }
       },
-      "local": {
-        "title": "HausMeter on the home network",
-        "description": "Enter the IP address or host name of the device. Home Assistant normally finds HausMeter devices by itself; you only need this if that does not work.",
+      "pick_device": {
+        "title": "Select a device",
+        "description": "These HausMeter devices were found on your home network. You will find any others under “Discovered” afterwards.",
+        "data": {
+          "device": "Device"
+        }
+      },
+      "not_found": {
+        "title": "No new device found",
+        "description": "No HausMeter device that is not yet set up was found on your home network. Check that the device is switched on and on the same network as Home Assistant.\n\nRight after installation, Home Assistant does not yet look for HausMeter devices by itself. It starts doing so once you restart Home Assistant.",
+        "menu_options": {
+          "local": "Search again",
+          "address": "Enter the address manually"
+        }
+      },
+      "address": {
+        "title": "Enter the address",
+        "description": "Enter the IP address or host name of the device. You can find it in your router's device list.",
         "data": {
           "host": "Host"
         },
@@ -193,6 +208,13 @@
     "unsupported_api": {
       "title": "{name}: update the integration",
       "description": "The firmware of {name} speaks a newer version of the interface (version {api}) that this version of the integration does not know. Update the HausMeter integration, e.g. via the marketplace, and restart Home Assistant."
+    }
+  },
+  "selector": {
+    "device": {
+      "options": {
+        "manual": "Enter the address manually"
+      }
     }
   }
 }

@@ -65,7 +65,7 @@ HausMeter-Firmware vor 0.9.0 und Leseköpfe anderer Hersteller.
 ## Installation
 
 Einmalig über den Home-Assistant-Marketplace: *Einstellungen → Marketplace*,
-„HausMeter“ suchen, **Installieren**, danach Home Assistant neu starten.
+„HausMeter“ suchen, **Installieren**.
 Solange HausMeter noch nicht im Katalog steht, bindet dieser Knopf das
 Repository in deinen Marketplace ein:
 
@@ -81,8 +81,9 @@ starten. Updates musst du dann selbst einspielen.
 
 </details>
 
-Nach der Installation findet Home Assistant jeden HausMeter-Lesekopf im Netz
-von selbst.
+**Starte Home Assistant danach einmal neu.** Erst dann findet es jeden
+HausMeter-Lesekopf im Netz von selbst. Einrichten kannst du die Leseköpfe auch
+ohne Neustart: Der Einrichtungsdialog sucht beim Öffnen selbst im Netz.
 
 ## Einrichtung
 
@@ -91,8 +92,10 @@ von selbst.
 2. Das **Geräte-Passwort** eingeben.
 3. Gerät benennen und einem Bereich zuordnen. Die Sensoren erscheinen sofort.
 
-Wird das Gerät nicht entdeckt: *Einstellungen → Geräte & Dienste →
-Integration hinzufügen → HausMeter* und die Adresse eintragen. Oder direkt:
+Steht dort nichts: *Einstellungen → Geräte & Dienste → Integration hinzufügen →
+HausMeter*. Der Dialog sucht einige Sekunden und zeigt die gefundenen
+Leseköpfe zur Auswahl. Findet er keinen, kannst du erneut suchen oder die
+Adresse von Hand eingeben. Oder direkt:
 
 [![HausMeter hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hausmeter)
 
@@ -289,10 +292,12 @@ verfügbar**. Alte Zahlen werden nie als aktuell angezeigt.
 
 Home Assistant findet den Lesekopf über mDNS (Zeroconf).
 
-1. Sind Lesekopf und Home Assistant im selben Netz und Subnetz?
-2. Läuft Home Assistant im Docker-Container, braucht er `network_mode: host`.
-3. Gäste-WLAN, VLANs oder eine „Client-Isolierung“ im Router blockieren mDNS.
-4. Ist die Firmware 0.9.0 oder neuer? Ältere Firmware lässt sich nicht
+1. Hast du Home Assistant nach der Installation neu gestartet? Vorher sucht nur
+   der Einrichtungsdialog nach Leseköpfen.
+2. Sind Lesekopf und Home Assistant im selben Netz und Subnetz?
+3. Läuft Home Assistant im Docker-Container, braucht er `network_mode: host`.
+4. Gäste-WLAN, VLANs oder eine „Client-Isolierung“ im Router blockieren mDNS.
+5. Ist die Firmware 0.9.0 oder neuer? Ältere Firmware lässt sich nicht
    einrichten.
 
 Klappt es nicht, richtest du das Gerät mit seiner IP-Adresse von Hand ein.

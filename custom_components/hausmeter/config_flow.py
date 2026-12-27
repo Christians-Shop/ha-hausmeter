@@ -2,7 +2,10 @@
 
 Wege in den Dialog:
 - Entdeckung per Zeroconf (`_hausmeter._tcp`) → Passwort → fertig.
-- Manuell (IP-Adresse) für Home Assistant ohne mDNS.
+- „Integration hinzufügen“: Der Dialog sucht selbst im Netz und bietet die
+  gefundenen Geräte an. Nötig, weil Home Assistant direkt nach der
+  Installation, vor dem ersten Neustart, noch nicht nach ihnen sucht.
+- Manuell (IP-Adresse), wenn die Suche nichts findet (kein mDNS).
 - Reauth, wenn das Gerät den Lese-Schlüssel ablehnt (401).
 - Rekonfiguration (neue Adresse).
 
@@ -24,11 +27,15 @@ from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
 )
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT
+from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -65,8 +72,12 @@ from .const import (
     device_unique_id,
     issue_id,
 )
+from .discovery import async_announce_devices, async_search_devices
 
 _LOGGER = logging.getLogger(__name__)
+
+# Auswahl „Adresse von Hand eingeben“ in der Geräteliste.
+MANUAL = "manual"
 
 PASSWORD_SCHEMA = vol.Schema(
     {
@@ -85,6 +96,18 @@ def _host_schema(default: str | None = None) -> vol.Schema:
             ): TextSelector()
         }
     )
+
+
+def _discovered_unique_id(info: ZeroconfServiceInfo) -> str | None:
+    """Geräte-Kennung aus den TXT-Einträgen; None, wenn sie fehlen."""
+    device_type, serial = info.properties.get("type"), info.properties.get("serial")
+    return device_unique_id(device_type, serial) if device_type and serial else None
+
+
+def _instance_name(info: ZeroconfServiceInfo) -> str:
+    """Name, unter dem sich das Gerät im Netz meldet."""
+    instance = info.name.removesuffix(f".{info.type}")
+    return instance or info.properties.get("product") or "HausMeter"
 
 
 def _update_api_issue(hass: HomeAssistant, entry: ConfigEntry, api: str) -> None:
@@ -124,6 +147,7 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
         # Nur im Speicher, solange der Dialog läuft; nie im Eintrag.
         self._old_key_id: str | None = None
         self._password_step = "credentials"
+        self._found: dict[str, ZeroconfServiceInfo] = {}
 
     def _client(self, read_key: str | None = None) -> HausMeterClient:
         assert self._host is not None
@@ -150,7 +174,66 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_local(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Lokaler Weg: Adresse des Geräts eingeben."""
+        """Lokaler Weg: Geräte im Netz suchen."""
+        devices = await async_search_devices(self.hass)
+        async_announce_devices(self.hass, devices)
+        configured = self._async_current_ids(include_ignore=False)
+        self._found = {
+            unique_id: info
+            for info in devices
+            if (unique_id := _discovered_unique_id(info))
+            and unique_id not in configured
+        }
+        if self._found:
+            return await self.async_step_pick_device()
+        return await self.async_step_not_found()
+
+    async def async_step_not_found(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Nichts Neues gefunden: erneut suchen oder Adresse eingeben."""
+        return self.async_show_menu(
+            step_id="not_found", menu_options=["local", "address"]
+        )
+
+    async def async_step_pick_device(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Gefundenes Gerät auswählen."""
+        if user_input is not None:
+            if user_input[CONF_DEVICE] == MANUAL:
+                return await self.async_step_address()
+            return await self._async_use_discovered(
+                self._found[user_input[CONF_DEVICE]], raise_on_progress=False
+            )
+        options = [
+            SelectOptionDict(
+                value=unique_id, label=f"{_instance_name(info)} ({info.host})"
+            )
+            for unique_id, info in self._found.items()
+        ]
+        options.append(SelectOptionDict(value=MANUAL, label=MANUAL))
+        return self.async_show_form(
+            step_id="pick_device",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_DEVICE, default=next(iter(self._found))
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options,
+                            mode=SelectSelectorMode.LIST,
+                            translation_key=CONF_DEVICE,
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def async_step_address(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Adresse des Geräts von Hand eingeben."""
         errors: dict[str, str] = {}
         if user_input is not None:
             self._host = user_input[CONF_HOST].strip()
@@ -162,8 +245,10 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
                 assert identity is not None
                 if not identity.device_type or not identity.serial:
                     return self.async_abort(reason="firmware_too_old")
+                # Dasselbe Gerät darf zugleich unter „Entdeckt“ stehen.
                 await self.async_set_unique_id(
-                    device_unique_id(identity.device_type, identity.serial)
+                    device_unique_id(identity.device_type, identity.serial),
+                    raise_on_progress=False,
                 )
                 self._abort_if_unique_id_configured(
                     updates={CONF_HOST: self._host, CONF_PORT: self._port}
@@ -175,7 +260,7 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
                     return await self.async_step_credentials()
 
         return self.async_show_form(
-            step_id="local",
+            step_id="address",
             data_schema=self.add_suggested_values_to_schema(
                 _host_schema(), user_input or {}
             ),
@@ -186,6 +271,12 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
         self, discovery_info: ZeroconfServiceInfo
     ) -> ConfigFlowResult:
         """Gerät im Netz entdeckt."""
+        return await self._async_use_discovered(discovery_info, raise_on_progress=True)
+
+    async def _async_use_discovered(
+        self, discovery_info: ZeroconfServiceInfo, *, raise_on_progress: bool
+    ) -> ConfigFlowResult:
+        """Übernimm ein Gerät aus der Entdeckung oder aus der Auswahl."""
         props = discovery_info.properties
         device_type = props.get("type")
         serial = props.get("serial")
@@ -194,7 +285,9 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
 
         self._host = discovery_info.host
         self._port = discovery_info.port or DEFAULT_PORT
-        await self.async_set_unique_id(device_unique_id(device_type, serial))
+        await self.async_set_unique_id(
+            device_unique_id(device_type, serial), raise_on_progress=raise_on_progress
+        )
         api = props.get("api", SUPPORTED_API)
         if entry := self.hass.config_entries.async_entry_for_domain_unique_id(
             DOMAIN, self.unique_id
@@ -209,8 +302,7 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
 
         self._device_type = device_type
         self._serial = serial
-        instance = discovery_info.name.removesuffix(f".{discovery_info.type}")
-        self._name = instance or props.get("product") or "HausMeter"
+        self._name = _instance_name(discovery_info)
         self.context["title_placeholders"] = {"name": self._name}
 
         if props.get("setup") == "1":
