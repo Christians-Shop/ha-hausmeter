@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import socket
 from unittest.mock import patch
 
 from homeassistant.config_entries import SOURCE_IGNORE, SOURCE_USER, SOURCE_ZEROCONF
@@ -9,6 +10,10 @@ from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.aiohttp_client import (
+    async_create_clientsession,
+    async_get_clientsession,
+)
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -731,3 +736,58 @@ async def test_zeroconf_newer_api_on_known_device_raises_issue(
     result = await _zeroconf(hass, device)
     assert result["reason"] == "already_configured"
     assert issues.async_get_issue(DOMAIN, issue_key) is None
+
+
+# ----------------------------------------------------------------------
+# HTTP-Sitzung des Dialogs
+# ----------------------------------------------------------------------
+
+
+async def test_login_cookie_not_in_shared_session(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Das Sitzungs-Cookie des Geräts landet nicht in Home Assistants Sitzung.
+
+    Über einen Hostnamen geprüft: Cookies von IP-Adressen verwirft aiohttp
+    ohnehin.
+    """
+    address = {
+        "hostname": "lesekopf.test",
+        "host": HOST,
+        "port": device.port,
+        "family": socket.AF_INET,
+        "proto": 0,
+        "flags": 0,
+    }
+    with patch("aiohttp.TCPConnector._resolve_host", return_value=[address]):
+        result = await _manual(hass, device, "lesekopf.test")
+        assert result["step_id"] == "credentials"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_PASSWORD: "geheim123"}
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert "POST /api/v1/login" in device.sim.requests
+    assert list(async_get_clientsession(hass).cookie_jar) == []
+
+
+async def test_own_session_released_after_flow(
+    hass: HomeAssistant, device: RunningDevice
+) -> None:
+    """Der Dialog nutzt eine Sitzung für alle Schritte und gibt sie frei."""
+    sessions = []
+
+    def create(*args, **kwargs):
+        sessions.append(async_create_clientsession(*args, **kwargs))
+        return sessions[-1]
+
+    with patch(
+        "custom_components.hausmeter.config_flow.async_create_clientsession", create
+    ):
+        result = await _zeroconf(hass, device)
+        for password in ("falsch", "geheim123"):
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {CONF_PASSWORD: password}
+            )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    [session] = sessions
+    assert session.closed
