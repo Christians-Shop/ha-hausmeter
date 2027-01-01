@@ -20,6 +20,7 @@ from collections.abc import Mapping
 import logging
 from typing import Any
 
+import aiohttp
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
     SOURCE_RECONFIGURE,
@@ -28,9 +29,9 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
 )
 from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PASSWORD, CONF_PORT
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
@@ -148,12 +149,24 @@ class HausMeterConfigFlow(ConfigFlow, domain=DOMAIN):
         self._old_key_id: str | None = None
         self._password_step = "credentials"
         self._found: dict[str, ZeroconfServiceInfo] = {}
+        self._session: aiohttp.ClientSession | None = None
 
     def _client(self, read_key: str | None = None) -> HausMeterClient:
         assert self._host is not None
-        return HausMeterClient(
-            async_get_clientsession(self.hass), self._host, self._port, read_key
-        )
+        # Eigene Sitzung ohne Cookie-Speicher: Das Cookie der Anmeldung darf nicht
+        # in der Sitzung landen, die sich alle Integrationen teilen.
+        if self._session is None:
+            self._session = async_create_clientsession(
+                self.hass, auto_cleanup=False, cookie_jar=aiohttp.DummyCookieJar()
+            )
+        return HausMeterClient(self._session, self._host, self._port, read_key)
+
+    @callback
+    def async_remove(self) -> None:
+        """Gib die Sitzung frei, wenn der Dialog endet oder abgebrochen wird."""
+        if self._session is not None:
+            self._session.detach()
+            self._session = None
 
     @property
     def _placeholders(self) -> dict[str, str]:
